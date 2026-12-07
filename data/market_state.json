@@ -1,8 +1,17 @@
 {
   "message_id": "1574334664955400233",
   "last_update_hour": "2026-11-23-08",
-  "updated_at": 1796072882,
+  "updated_at": 1796679625,
   "prices": {
+    "District 1": 2130000,
+    "District 2": 3160000,
+    "District 3": 4000000,
+    "District 4": 5140000,
+    "District 5": 6500000,
+    "District 6": 8000000
+  },
+  "last_update_week": "2026-12-07T08:00:00",
+  "previous_prices": {
     "District 1": 2320000,
     "District 2": 3070000,
     "District 3": 4000000,
@@ -10,45 +19,36 @@
     "District 5": 6500000,
     "District 6": 8030000
   },
-  "last_update_week": "2026-11-30T08:00:00",
-  "previous_prices": {
-    "District 1": 2160000,
-    "District 2": 3070000,
-    "District 3": 4100000,
-    "District 4": 5000000,
-    "District 5": 6510000,
-    "District 6": 8000000
-  },
   "changes": {
     "District 1": {
-      "previous": 2160000,
-      "current": 2320000,
-      "difference": 160000
+      "previous": 2320000,
+      "current": 2130000,
+      "difference": -190000
     },
     "District 2": {
       "previous": 3070000,
-      "current": 3070000,
-      "difference": 0
+      "current": 3160000,
+      "difference": 90000
     },
     "District 3": {
-      "previous": 4100000,
+      "previous": 4000000,
       "current": 4000000,
-      "difference": -100000
+      "difference": 0
     },
     "District 4": {
-      "previous": 5000000,
-      "current": 5080000,
-      "difference": 80000
+      "previous": 5080000,
+      "current": 5140000,
+      "difference": 60000
     },
     "District 5": {
-      "previous": 6510000,
+      "previous": 6500000,
       "current": 6500000,
-      "difference": -10000
+      "difference": 0
     },
     "District 6": {
-      "previous": 8000000,
-      "current": 8030000,
-      "difference": 30000
+      "previous": 8030000,
+      "current": 8000000,
+      "difference": -30000
     }
   }
 }
