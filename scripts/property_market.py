@@ -21,30 +21,30 @@ IMAGE_NAME = "prime-city-district-map.png"
 
 WEBHOOK = os.getenv("PROPERTY_MARKET_DISCORD_WEBHOOK_URL")
 
-# Official district starting prices
+# Balanced district starting prices
 BASE_PRICES = {
     "District 1": 5_000_000,
-    "District 2": 6_000_000,
-    "District 3": 7_000_000,
-    "District 4": 8_000_000,
-    "District 5": 9_500_000,
+    "District 2": 6_800_000,
+    "District 3": 8_600_000,
+    "District 4": 10_400_000,
+    "District 5": 12_200_000,
     "District 6": 14_000_000,
 }
 
-# Maximum increase above each district's starting price
+# Maximum increase above each district's base price
 MAX_INCREASE = 1_000_000
 
 # Weekly price movement settings
 MAX_WEEKLY_MOVEMENT = 200_000
 STEP = 10_000
 
-# Market updates every Monday at 08:00 UTC
+# Weekly market update: Monday at 08:00 UTC
 MARKET_UPDATE_HOUR = 8
 
 REQUEST_TIMEOUT = 30
 
 # ============================================================
-# PRICE LIMITS
+# PRICE BOUNDARIES
 # ============================================================
 
 def get_min_price(district):
@@ -89,8 +89,8 @@ def load_state():
     with open(STATE_FILE, "r", encoding="utf-8") as file:
         state = json.load(file)
 
-    state.setdefault("current_prices", BASE_PRICES.copy())
-    state.setdefault("previous_prices", BASE_PRICES.copy())
+    state.setdefault("current_prices", {})
+    state.setdefault("previous_prices", {})
     state.setdefault(
         "updated_at",
         int(datetime.now(timezone.utc).timestamp())
@@ -104,8 +104,8 @@ def load_state():
 
 def repair_prices(state):
     """
-    Keep all saved prices within the new
-    district minimum and maximum boundaries.
+    Ensure saved prices respect the new district
+    starting prices and maximum boundaries.
     """
 
     for district in BASE_PRICES:
@@ -181,11 +181,11 @@ def get_next_update():
 
 def generate_price_movement():
     """
-    42.5% chance of increasing.
-    42.5% chance of decreasing.
+    42.5% chance of an increase.
+    42.5% chance of a decrease.
     15% chance of no change.
 
-    Movement ranges from $10,000 to $200,000,
+    Movement ranges from $10,000 to $200,000
     in increments of $10,000.
     """
 
@@ -213,14 +213,14 @@ def update_market(state):
 
     current_week = get_market_week_key()
 
-    # Prevent repeated price changes during the same week
+    # Prevent multiple price changes in one week
     if state.get("week_key") == current_week:
         print("Market already updated this week.")
         return state
 
     print("Generating weekly property prices...")
 
-    # Save the previous prices before changing them
+    # Save previous prices before making changes
     state["previous_prices"] = state["current_prices"].copy()
 
     for district in BASE_PRICES:
@@ -272,29 +272,24 @@ def create_price_report(state):
         difference = current - previous
 
         if difference > 0:
-
             status = (
                 f"🟢 ↑ +{format_price(difference)}"
             )
 
         elif difference < 0:
-
             status = (
                 f"🔴 ↓ -{format_price(abs(difference))}"
             )
 
         else:
-
             status = "⚪ → NO CHANGE"
 
-        line = (
+        lines.append(
             f"**{district}** — "
             f"{format_price(previous)} → "
             f"{format_price(current)} "
             f"{status}"
         )
-
-        lines.append(line)
 
     return "\n".join(lines)
 
@@ -380,7 +375,7 @@ def send_or_edit_message(state, embed):
 
     message_id = state.get("message_id")
 
-    # Edit the existing permanent Discord message
+    # Edit the existing permanent Discord post
     if message_id:
 
         edit_url = f"{WEBHOOK}/messages/{message_id}"
@@ -407,22 +402,18 @@ def send_or_edit_message(state, embed):
             )
 
         if response.status_code == 404:
-
             print(
                 "Previous message not found. "
                 "Creating a replacement."
             )
 
         else:
-
             response.raise_for_status()
-
             print("Existing market message updated.")
-
             return message_id
 
-    # Create a new message if no saved message exists
-    # or the previous message was deleted.
+    # Create a new message if none exists
+    # or the previous message has been deleted
 
     with open(IMAGE_FILE, "rb") as image_file:
 
@@ -470,28 +461,28 @@ def main():
     print("       PRIME CITY PROPERTY MARKET")
     print("========================================")
 
-    # Load saved market information
+    # Load existing market data
     state = load_state()
 
-    # Change prices only once per market week
+    # Update prices once per market week
     state = update_market(state)
 
-    # Calculate the next update
+    # Calculate next update
     next_update = get_next_update()
 
-    # Create the Discord embed
+    # Generate Discord embed
     embed = create_embed(
         state,
         next_update
     )
 
-    # Update the existing message or create one
+    # Edit existing post or create a new one
     message_id = send_or_edit_message(
         state,
         embed
     )
 
-    # Save the message ID and market information
+    # Save market state and Discord message ID
     state["message_id"] = message_id
 
     save_state(state)
