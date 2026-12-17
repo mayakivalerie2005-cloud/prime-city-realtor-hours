@@ -60,7 +60,23 @@ begin
     group by s.agent_id
   )
   update public.payroll_agent_rows r
-  set week_end=p_week_end,properties_sold=t.properties_sold,sales_total=t.sales_total,
+  set week_end=p_week_end,
+      payment_status=case
+        when r.properties_sold is distinct from t.properties_sold
+          or r.sales_total is distinct from t.sales_total
+          or r.commission_total is distinct from t.commission_total
+        then 'unpaid' else r.payment_status end,
+      paid_at=case
+        when r.properties_sold is distinct from t.properties_sold
+          or r.sales_total is distinct from t.sales_total
+          or r.commission_total is distinct from t.commission_total
+        then null else r.paid_at end,
+      paid_by=case
+        when r.properties_sold is distinct from t.properties_sold
+          or r.sales_total is distinct from t.sales_total
+          or r.commission_total is distinct from t.commission_total
+        then null else r.paid_by end,
+      properties_sold=t.properties_sold,sales_total=t.sales_total,
       commission_rate=0.05,commission_total=t.commission_total
   from totals t
   where r.week_start=p_week_start and r.agent_id=t.agent_id;
