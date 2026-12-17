@@ -2,8 +2,8 @@ name: PRIME CITY - Property Tax Discord Reminders
 
 on:
   schedule:
-    # 01:20 WAT (Africa/Lagos), daily
-    - cron: '20 0 * * *'
+    # Every hour at :20 UTC (minute is also :20 WAT)
+    - cron: '20 * * * *'
   workflow_dispatch:
 
 permissions:
