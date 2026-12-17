@@ -169,7 +169,36 @@ function formatAmountField(el){const cleaned=el.value.replace(/,/g,'').replace(/
 $('purchasePrice').addEventListener('input',()=>formatAmountField($('purchasePrice')));$('paymentAmount').addEventListener('input',()=>formatAmountField($('paymentAmount')));
 $('propertyForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const {data,error}=await db.rpc('submit_property',{p_property_ref:$('propertyRef').value.trim(),p_district:Number($('district').value),p_address:$('address').value.trim(),p_owner_ic_name:$('ownerName').value.trim(),p_owner_ic_number:$('ownerNumber').value.trim(),p_owner_discord_id:$('ownerDiscord').value.trim()||null,p_purchase_price:Number($('purchasePrice').value.replace(/,/g,'')),p_purchased_on:$('purchasedOn').value});if(error)throw error;if($('assignedAgent').value){const assign=await db.rpc('assign_property_agent',{p_property_id:data,p_agent_id:$('assignedAgent').value});if(assign.error)throw assign.error;}e.target.reset();msg('propertyMsg','Property submitted for management approval.');await load();}catch(err){msg('propertyMsg',err.message,true)}finally{b.disabled=false}};
 $('appointmentForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const propertyId=$('appointmentProperty').value;const obligationId=$('appointmentObligation').value||null;const selectedObligation=obligationId?obligations.find(o=>o.id===obligationId):null;if(selectedObligation&&selectedObligation.property_id!==propertyId)throw new Error('The selected tax obligation belongs to a different property.');const localValue=$('appointmentTime').value;if(!localValue)throw new Error('Choose an appointment date and time.');const scheduledAt=watLocalToIso(localValue);const {error}=await db.rpc('create_property_appointment',{p_property_id:propertyId,p_obligation_id:obligationId,p_scheduled_at:scheduledAt,p_discord_ticket_id:$('appointmentTicket').value.trim()||null});if(error)throw error;e.target.reset();msg('appointmentMsg','Appointment created. Tickety will assign the original claimant when the ticket is claimed.');await load();}catch(err){msg('appointmentMsg',err.message,true)}finally{b.disabled=false}};
-window.printPaymentReceipt=function(id){const pay=payments.find(x=>x.id===id);if(!pay||pay.status!=='approved')return pcAlert('Only approved payments have receipts.');const o=obligations.find(x=>x.id===pay.obligation_id),p=properties.find(x=>x.id===o?.property_id);const w=window.open('','_blank');if(!w)return pcAlert('Allow pop-ups to print the receipt.');w.document.write('<h1>PRIME CITY REAL ESTATE</h1><h2>Official Tax Payment Receipt</h2><p>Receipt ID: '+esc(pay.id)+'</p><p>Property: '+esc(p?.property_ref||'—')+'</p><p>Owner: '+esc(p?.owner_ic_name||'—')+'</p><p>Tax due date: '+esc(o?.due_date||'—')+'</p><h2>Amount received: '+money(pay.amount_received)+'</h2><p>Payment reference: '+esc(pay.payment_reference||'—')+'</p><p>Approved: '+(pay.reviewed_at?new Date(pay.reviewed_at).toLocaleString():'—')+'</p><p>Status: APPROVED</p>');w.document.close();w.print();};
+window.printPaymentReceipt=function(id){
+  const pay=payments.find(x=>x.id===id);
+  if(!pay||pay.status!=='approved')return pcAlert('Only approved payments have receipts.');
+  const o=obligations.find(x=>x.id===pay.obligation_id);
+  const p=properties.find(x=>x.id===o?.property_id);
+  if(!p)return pcAlert('The property linked to this payment could not be found.');
+  const received=pay.received_at?new Date(pay.received_at).toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'}):'—';
+  const approved=pay.reviewed_at?new Date(pay.reviewed_at).toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'}):'—';
+  const propertyDetails=documentRows([
+    ['Property reference',p.property_ref],
+    ['District','District '+p.district],
+    ['Property address',p.address],
+    ['Registered owner',p.owner_ic_name],
+    ['Owner IC number',p.owner_ic_number],
+    ['Purchase date',p.purchased_on],
+    ['Purchase price',money(p.purchase_price)]
+  ]);
+  const confirmation=documentRows([
+    ['Payment status','APPROVED'],
+    ['Amount received',money(pay.amount_received)],
+    ['Payment received',received+' WAT'],
+    ['Payment reference',pay.payment_reference||'Not supplied'],
+    ['Tax due date',o?.due_date||'—'],
+    ['Tax period',o?o.period_start+' to '+o.period_end:'—'],
+    ['Approved by / at',approved+' WAT'],
+    ['Portal payment record',pay.id]
+  ]);
+  const body='<section class="receipt-banner"><div><div class="label">Official payment received</div><div class="amount">'+money(pay.amount_received)+'</div><div class="small">PRIME CITY PROPERTY TAX</div></div><div class="receipt-seal">PAID<br>✓ VERIFIED</div></section><section class="section"><h3>Property & owner details</h3>'+propertyDetails+'</section><section class="section"><h3>Payment confirmation</h3>'+confirmation+'</section><section class="section"><span class="receipt-status">PAYMENT APPROVED</span><div class="receipt-note">This receipt is an official PRIME CITY Real Estate record confirming that the payment above has been approved and recorded in the Property & Tax Portal.</div></section>';
+  primeDocumentPage('Official Tax Payment Receipt',pay.id,body,'This document confirms a payment recorded and approved in the PRIME CITY property tax portal.');
+};
 window.ownerStatement=key=>{const owner=properties.filter(p=>p.owner_discord_id===key||p.owner_ic_number===key);const lines=owner.flatMap(p=>obligations.filter(o=>o.property_id===p.id).map(o=>({property:p.property_ref,period:o.period_start+' - '+o.period_end,due:o.due_date,amount:o.amount_due,paid:payments.filter(x=>x.obligation_id===o.id&&x.status==='approved').reduce((n,x)=>n+Number(x.amount_received),0),balance:paymentRemaining(o),status:o.status})));const w=window.open('','_blank');if(!w)return pcAlert('Allow pop-ups to generate the statement.');w.document.write('<h1>PRIME CITY REAL ESTATE</h1><h2>Homeowner Tax Statement</h2><p>Owner: '+esc(owner[0]?.owner_ic_name||'')+'</p><table border="1" cellpadding="8"><tr><th>Property</th><th>Period</th><th>Due</th><th>Tax</th><th>Paid</th><th>Balance</th><th>Status</th></tr>'+lines.map(x=>'<tr><td>'+esc(x.property)+'</td><td>'+esc(x.period)+'</td><td>'+x.due+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.balance)+'</td><td>'+esc(x.status)+'</td></tr>').join('')+'</table><p>Generated '+new Date().toLocaleString()+'</p>');w.document.close();w.print();};
 $('ownerSearch').addEventListener('input',render);
 $('exportTaxCsv').onclick=()=>{const rows=[['Property','Owner','Period start','Period end','Due date','Tax due','Approved paid','Outstanding','Status'],...obligations.map(o=>{const p=properties.find(x=>x.id===o.property_id);return [p?.property_ref,p?.owner_ic_name,o.period_start,o.period_end,o.due_date,o.amount_due,payments.filter(x=>x.obligation_id===o.id&&x.status==='approved').reduce((n,x)=>n+Number(x.amount_received),0),paymentRemaining(o),o.status]})];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='prime-city-tax-report.csv';a.click();URL.revokeObjectURL(a.href);};
