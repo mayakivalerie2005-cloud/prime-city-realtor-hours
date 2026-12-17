@@ -11,7 +11,8 @@ Deno.serve(async(req)=>{
  const auth=req.headers.get("Authorization")||"";
  const jwt=auth.replace(/^Bearer\s+/i,"");
  if(!url||!key||!bot||!jwt)return reply(503,{error:"Server configuration or staff session is missing."});
- const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:`Bearer ${jwt}`}}});\n const adminDb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:`Bearer ${jwt}`}}});
+ const adminDb=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:userData,error:userError}=await db.auth.getUser(jwt);
  if(userError||!userData.user)return reply(401,{error:"Please sign in again."});
  const {data:role,error:roleError}=await db.rpc("current_user_role");
