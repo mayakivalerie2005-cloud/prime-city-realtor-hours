@@ -49,12 +49,21 @@ Deno.serve(async (req) => {
     const obligationsRes = await fetch(`${base}/rest/v1/property_tax_obligations?property_id=in.(${ids})&select=property_id,due_date,amount_due,status,id&order=due_date.asc`, { headers });
     if (!obligationsRes.ok) return Response.json({ type: 4, data: { content: "Tax records are temporarily unavailable. Please contact PRIME CITY Real Estate.", flags: 64 } });
     const obligations = await obligationsRes.json();
+    const obligationIds = obligations.map((o: {id:string}) => o.id).join(",");
+    const payRes = obligationIds ? await fetch(`${base}/rest/v1/property_tax_payments?obligation_id=in.(${obligationIds})&status=in.(approved,pending_approval)&select=obligation_id,amount_received,status`, { headers }) : null;
+    const payments = payRes && payRes.ok ? await payRes.json() : [];
     const lines: string[] = [];
     for (const property of props) {
       const rows = obligations.filter((o: {property_id:string}) => o.property_id === property.id && !["paid","waived"].includes(o.status));
-      const outstanding = rows.reduce((sum: number, o: {amount_due:number}) => sum + Number(o.amount_due), 0);
-      lines.push(`**${property.property_ref}** — Outstanding before pending payment adjustments: $${outstanding.toLocaleString("en-US")}`);
-      for (const o of rows) lines.push(`  • Due ${o.due_date}: $${Number(o.amount_due).toLocaleString("en-US")} (${o.status.replaceAll("_"," ")})`);
+      const outstanding = rows.reduce((sum: number, o: {id:string,amount_due:number}) => {
+        const committed = payments.filter((pay: {obligation_id:string}) => pay.obligation_id === o.id).reduce((n: number, pay: {amount_received:number}) => n + Number(pay.amount_received), 0);
+        return sum + Math.max(0, Number(o.amount_due) - committed);
+      }, 0);
+      lines.push(`**${property.property_ref}** — Outstanding: ${outstanding.toLocaleString("en-US")}`);
+      for (const o of rows) {
+        const committed = payments.filter((pay: {obligation_id:string}) => pay.obligation_id === o.id).reduce((n: number, pay: {amount_received:number}) => n + Number(pay.amount_received), 0);
+        lines.push(`  • Due ${o.due_date}: ${Math.max(0, Number(o.amount_due)-committed).toLocaleString("en-US")} (${o.status.replaceAll("_"," ")})`);
+      }
     }
     const content = `**PRIME CITY · Your Property Tax Balance**\n${lines.join("\n")}\n\nFor payment arrangements or corrections, please open a property tax ticket with PRIME CITY Real Estate.`;
     return Response.json({ type: 4, data: { content: content.slice(0, 1900), flags: 64 } });
