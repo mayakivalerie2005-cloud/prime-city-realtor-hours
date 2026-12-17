@@ -35,11 +35,6 @@ const lines=rows.length?rows.map(a=>`**${a.agent}** — ${a.properties_sold} sol
 const content=`👑 **PRIME CITY REAL ESTATE**\n📊 **WEEKLY AGENT PAYROLL · FINAL**\nWeek: ${weekStart} to ${weekEnd} (WAT)\n\n${lines}\n\n**BUSINESS TOTALS**\nProperties sold: **${result.properties_sold}**\nTotal sales: **${fmtMoney(result.sales_total)}**\nCommission rate: **5%**\n💰 **TOTAL AGENT PAYOUT: ${fmtMoney(result.commission_total)}**`;
 const discord=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});
 if(!discord.ok) throw new Error(`Discord webhook failed (${discord.status}): ${await discord.text()}`);
-await request(`payroll_runs?id=eq.${run.id}`,{
-  method:'PATCH',
-  headers:{Prefer:'return=minimal'},
-  body:JSON.stringify({discord_report_sent_at:new Date().toISOString()})
-});
 const queued=await fetch(`${url}/rest/v1/rpc/queue_prime_city_payroll_generated`,{
   method:'POST',headers,body:JSON.stringify({
     p_week_start:weekStart,p_week_end:weekEnd,p_properties:result.properties_sold,
@@ -49,4 +44,9 @@ const queued=await fetch(`${url}/rest/v1/rpc/queue_prime_city_payroll_generated`
 if(!queued.ok) throw new Error(`Could not queue payroll notification (${queued.status}): ${await queued.text()}`);
 const dispatch=await fetch(`${url}/functions/v1/agent-discord-notifications`,{method:'POST',headers});
 if(!dispatch.ok) throw new Error(`Discord notification dispatch failed (${dispatch.status}): ${await dispatch.text()}`);
+await request(`payroll_runs?id=eq.${run.id}`,{
+  method:'PATCH',
+  headers:{Prefer:'return=minimal'},
+  body:JSON.stringify({discord_report_sent_at:new Date().toISOString()})
+});
 console.log(`Final payroll refreshed and posted for ${weekStart}–${weekEnd}. Notifications: ${await dispatch.text()}`);
