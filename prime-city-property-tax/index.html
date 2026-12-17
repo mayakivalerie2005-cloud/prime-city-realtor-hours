@@ -62,10 +62,15 @@ async function load(){
  db.from('properties').select('*').order('created_at',{ascending:false}),
  db.from('property_tax_obligations').select('*').order('due_date'),
  db.from('property_tax_payments').select('*').order('created_at',{ascending:false}),
- db.from('property_appointments').select('*').order('scheduled_at',{ascending:true})
+ db.from('property_appointments').select('*').order('scheduled_at',{ascending:true}),
+ db.from('property_inspections').select('*').order('scheduled_at',{ascending:true}),
+ db.from('property_documents').select('*').order('created_at',{ascending:false}),
+ db.from('property_notes').select('*').order('created_at',{ascending:false}),
+ db.from('property_tax_disputes').select('*').order('created_at',{ascending:false}),
+ db.from('property_tax_waivers').select('*').order('created_at',{ascending:false})
  ]);
- if(pr.error||ob.error||pa.error||ap.error)throw pr.error||ob.error||pa.error||ap.error;
- properties=pr.data||[];obligations=ob.data||[];payments=pa.data||[];appointments=ap.data||[];
+ if(pr.error||ob.error||pa.error||ap.error||ins.error||docs.error||nts.error||dis.error||waiv.error)throw pr.error||ob.error||pa.error||ap.error||ins.error||docs.error||nts.error||dis.error||waiv.error;
+ properties=pr.data||[];obligations=ob.data||[];payments=pa.data||[];appointments=ap.data||[];inspections=ins.data||[];documents=docs.data||[];notes=nts.data||[];disputes=dis.data||[];waivers=waiv.data||[];
  staffProfiles=[];staffAgents=[];
  const sar=await db.from('agents').select('id,name,rank,active').eq('active',true).order('name');
  if(sar.error)throw sar.error;
