@@ -33,6 +33,14 @@ Deno.serve(async (req) => {
     return Response.json({ error: "Could not enqueue tax reminders.", detail }, { status: 502, headers: cors });
   }
 
+  const appointmentRpc = await fetch(`${base}/rest/v1/rpc/enqueue_property_appointment_reminders`, {
+    method: "POST", headers, body: "{}",
+  });
+  if (!appointmentRpc.ok) {
+    const detail = await appointmentRpc.text();
+    return Response.json({ error: "Could not enqueue appointment reminders.", detail }, { status: 502, headers: cors });
+  }
+
   const pendingRes = await fetch(
     `${base}/rest/v1/property_discord_notifications?status=in.(pending,failed)&attempts=lt.5&select=id,recipient_discord_id,message_content,attempts&order=created_at.asc&limit=100`,
     { headers },
