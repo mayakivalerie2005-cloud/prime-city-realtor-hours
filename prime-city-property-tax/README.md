@@ -110,7 +110,7 @@ Run `supabase/migrations/202612170018_property_tax_management_expansion.sql` in 
 The Edge Function `supabase/functions/homeowner-tax-balance/index.ts` implements a private `/tax-balance` Discord interaction. It identifies the homeowner using the Discord account ID, returns only their linked active properties and outstanding tax balances, and responds ephemerally.
 
 Before this command can work:
-1. Deploy the function as `homeowner-tax-balance`.
+1. Deploy the function as `homeowner-tax-balance` using `supabase/config.toml`. JWT verification is disabled only for this endpoint because Discord requests are authenticated by the Ed25519 signature verified inside the function.
 2. Add the Discord application's **Public Key** as the Supabase Edge Function secret `DISCORD_PUBLIC_KEY`. Keep the bot token and service-role key server-side only.
 3. In the Discord Developer Portal, register a `tax-balance` slash command with no options and set the Interactions Endpoint URL to `https://ujpbjioxnrdnohzlltnt.supabase.co/functions/v1/homeowner-tax-balance`.
 4. Complete Discord's endpoint verification and test using a homeowner Discord ID already linked to a property.
