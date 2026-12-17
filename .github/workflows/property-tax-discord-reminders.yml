@@ -1,0 +1,36 @@
+name: PRIME CITY - Property Tax Discord Reminders
+
+on:
+  schedule:
+    # 01:20 WAT (Africa/Lagos), daily
+    - cron: '20 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-city-property-tax-discord
+  cancel-in-progress: false
+
+jobs:
+  send-tax-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch owner, agent and management Discord DMs
+        env:
+          SUPABASE_URL: https://ujpbjioxnrdnohzlltnt.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Missing GitHub secret SUPABASE_SERVICE_ROLE_KEY"
+            exit 1
+          fi
+
+          curl --fail --silent --show-error \
+            --request POST \
+            "$SUPABASE_URL/functions/v1/property-tax-notifications" \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{}'
