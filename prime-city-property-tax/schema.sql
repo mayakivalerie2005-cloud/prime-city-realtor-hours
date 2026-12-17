@@ -1,6 +1,8 @@
 -- PRIME CITY Property Tax Portal: additive schema scaffold.
 -- Review against the LIVE Supabase schema and test in staging before applying.
 -- Uses the existing Supabase Auth users, profiles and agents tables.
+-- Standard weekly rate: 3% of original purchase price. Each obligation stores
+-- its own rate and amount so later rate changes do not rewrite history.
 
 alter table public.profiles
   add column if not exists staff_role text;
@@ -70,7 +72,8 @@ create table if not exists public.property_tax_obligations (
   period_start date not null,
   period_end date not null,
   due_date date not null,
-  tax_rate numeric(5,4) not null check (tax_rate > 0 and tax_rate <= 1),
+  tax_rate numeric(5,4) not null default 0.0300
+    check (tax_rate > 0 and tax_rate <= 1),
   amount_due numeric(14,2) not null check (amount_due > 0),
   status text not null default 'due'
     check (status in ('due','payment_pending_approval','paid','overdue','waived')),
