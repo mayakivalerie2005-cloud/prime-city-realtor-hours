@@ -1,0 +1,158 @@
+name: PRIME CITY - Property & Tax Portal Announcement
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prime-city-property-tax-announcement
+  cancel-in-progress: false
+
+jobs:
+  property-tax-announcement:
+    name: Post or Update Property & Tax Portal Embed
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Send or update Discord announcement
+        env:
+          WEBHOOK_URL: ${{ secrets.PROPERTY_TAX_DISCORD_WEBHOOK_URL }}
+        run: |
+          node <<'NODE'
+          const https = require('https');
+          const fs = require('fs');
+
+          const webhook = process.env.WEBHOOK_URL;
+          const idFile = 'state/property-tax-announcement-message-id.txt';
+
+          if (!webhook) {
+            throw new Error('PROPERTY_TAX_DISCORD_WEBHOOK_URL is missing. Add it under GitHub Actions secrets.');
+          }
+
+          function send(url, method, body) {
+            return new Promise((resolve, reject) => {
+              const u = new URL(url);
+              const data = JSON.stringify(body);
+
+              const req = https.request({
+                hostname: u.hostname,
+                path: u.pathname + u.search,
+                method,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Content-Length': Buffer.byteLength(data),
+                  'User-Agent': 'PRIME-CITY-Property-Tax-Bot'
+                }
+              }, res => {
+                let response = '';
+                res.on('data', chunk => response += chunk);
+                res.on('end', () => {
+                  if (res.statusCode < 200 || res.statusCode >= 300) {
+                    const error = new Error(`Discord HTTP ${res.statusCode}: ${response}`);
+                    error.statusCode = res.statusCode;
+                    reject(error);
+                    return;
+                  }
+                  resolve(response ? JSON.parse(response) : {});
+                });
+              });
+
+              req.on('error', reject);
+              req.write(data);
+              req.end();
+            });
+          }
+
+          async function main() {
+            const portal = 'https://mayakivalerie2005-cloud.github.io/prime-city-realtor-hours/prime-city-property-tax/';
+
+            const payload = {
+              username: 'PRIME CITY | PROPERTY & TAX',
+              embeds: [{
+                title: '🏙️ PRIME CITY REAL ESTATE | PROPERTY & TAX PORTAL',
+                description:
+                  'Welcome to the official PRIME CITY Property & Tax Portal. This portal gives authorised staff a central place to manage property records, ownership information and property tax activity.\n\n' +
+                  '**🔗 STAFF PORTAL**\n' +
+                  '[OPEN PROPERTY & TAX PORTAL](' + portal + ')\n\n' +
+                  '━━━━━━━━━━━━━━━━━━━━\n\n' +
+                  '**🏠 PROPERTY & OWNERSHIP RECORDS**\n' +
+                  '• Register properties and maintain ownership records.\n' +
+                  '• View homeowner profiles and their linked properties.\n\n' +
+                  '**💳 PROPERTY TAX MANAGEMENT**\n' +
+                  '• Review weekly tax balances, due dates and payment history.\n' +
+                  '• Check payment submissions and approval status.\n' +
+                  '• Manage tax disputes, reviews and authorised waivers.\n\n' +
+                  '**📋 APPOINTMENTS & DOCUMENTATION**\n' +
+                  '• Manage appointments and property inspections.\n' +
+                  '• Keep relevant documents and staff notes organised.\n\n' +
+                  '**📊 PROPERTY TAX RATE**\n' +
+                  'The property tax rate is **3% of the original purchase price per week**, across Districts 1–6.\n\n' +
+                  '━━━━━━━━━━━━━━━━━━━━\n\n' +
+                  '**⚠️ STAFF REMINDERS**\n' +
+                  '• Keep all property and ownership records accurate and up to date.\n' +
+                  '• Submitted records and payments remain pending until approved by authorised management.\n' +
+                  '• Submit tax-related appointment requests at least **2 days before the due date**.\n\n' +
+                  'Please use the portal for official property and tax administration. All schedules are based on **WAT**.',
+                color: 14269269,
+                footer: {
+                  text: 'PRIME CITY R|E • PROPERTY MANAGEMENT & TAX ADMINISTRATION'
+                },
+                timestamp: new Date().toISOString()
+              }]
+            };
+
+            const base = new URL(webhook);
+            let messageId = fs.existsSync(idFile)
+              ? fs.readFileSync(idFile, 'utf8').trim()
+              : '';
+
+            if (messageId) {
+              const editUrl = new URL(base.toString());
+              editUrl.pathname = editUrl.pathname.replace(/\/$/, '') + '/messages/' + messageId;
+
+              try {
+                await send(editUrl.toString(), 'PATCH', payload);
+                console.log('Existing Property & Tax Portal announcement updated.');
+                return;
+              } catch (error) {
+                if (error.statusCode !== 404) throw error;
+                console.log('Saved message was not found; creating a new announcement.');
+                messageId = '';
+              }
+            }
+
+            const postUrl = new URL(base.toString());
+            postUrl.searchParams.set('wait', 'true');
+            const result = await send(postUrl.toString(), 'POST', payload);
+
+            if (!result.id) {
+              throw new Error('Discord did not return a message ID.');
+            }
+
+            fs.mkdirSync('state', { recursive: true });
+            fs.writeFileSync(idFile, result.id + '\n');
+            console.log('New Property & Tax Portal announcement posted. Message ID saved.');
+          }
+
+          main().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Save announcement message ID
+        run: |
+          if [[ -n "$(git status --porcelain -- state/property-tax-announcement-message-id.txt)" ]]; then
+            git config user.name "PRIME CITY Automation"
+            git config user.email "prime-city-bot@users.noreply.github.com"
+            git add state/property-tax-announcement-message-id.txt
+            git commit -m "Save property tax announcement message ID"
+            git push
+          fi
