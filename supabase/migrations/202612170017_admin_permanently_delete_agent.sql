@@ -22,7 +22,11 @@ begin
     raise exception 'Agent not found.';
   end if;
 
-  -- Remove the app profile link first so the agent can no longer access the portal.
+  -- Delete the linked Supabase Auth user(s); profile rows cascade with the auth user.
+  delete from auth.users
+  where id in (select user_id from public.profiles where agent_id = p_agent_id);
+
+  -- Remove any remaining app profile link.
   delete from public.profiles where agent_id = p_agent_id;
 
   -- Individual history is removed permanently. Weekly agency payroll snapshots remain.
