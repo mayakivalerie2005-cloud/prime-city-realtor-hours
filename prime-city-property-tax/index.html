@@ -19,6 +19,7 @@
 <div class="field"><label>Owner IC name</label><input id="ownerName" required maxlength="120"></div>
 <div class="field"><label>Owner IC number</label><input id="ownerNumber" required maxlength="80"></div>
 <div class="field"><label>Owner Discord User ID</label><input id="ownerDiscord" inputmode="numeric" placeholder="Discord ID"></div>
+<div class="field"><label>Assigned estate agent</label><select id="assignedAgent"><option value="">Unassigned</option></select></div>
 <div class="field"><label>Purchase date</label><input id="purchasedOn" required type="date"></div>
 <div class="field wide"><button class="primary" type="submit">Submit property for approval</button></div></form><p id="propertyMsg" class="msg"></p></section>
 <section id="tab-tax" class="panel hidden"><h2>Tax obligations & payments</h2><p class="sub">Weekly tax is calculated as original purchase price × 0.03. Payment submissions require management approval.</p><div id="obligationsTable" class="tablewrap"></div><h2 style="margin-top:24px">Submit a tax payment</h2><form id="paymentForm" class="formgrid"><div class="field"><label>Tax obligation</label><select id="obligationId" required></select></div><div class="field"><label>Amount received ($)</label><input id="paymentAmount" required type="number" min="0.01" step="0.01"></div><div class="field"><label>Payment reference</label><input id="paymentReference" maxlength="120"></div><div class="field wide"><button class="primary" type="submit">Submit payment for approval</button></div></form><p id="paymentMsg" class="msg"></p><h2 style="margin-top:24px">Payment history</h2><div id="paymentsTable" class="tablewrap"></div></section>
@@ -51,13 +52,13 @@ async function load(){
  if(pr.error||ob.error||pa.error)throw pr.error||ob.error||pa.error;
  properties=pr.data||[];obligations=ob.data||[];payments=pa.data||[];
  staffProfiles=[];staffAgents=[];
+ const sar=await db.from('agents').select('id,name,rank,active').eq('active',true).order('name');
+ if(sar.error)throw sar.error;
+ staffAgents=sar.data||[];
  if(profile.role==='admin'){
-   const [spr,sar]=await Promise.all([
-     db.from('profiles').select('user_id,role,agent_id,staff_role,login_email').order('created_at'),
-     db.from('agents').select('id,name,rank,active').order('name')
-   ]);
-   if(spr.error||sar.error)throw spr.error||sar.error;
-   staffProfiles=spr.data||[];staffAgents=sar.data||[];
+   const spr=await db.from('profiles').select('user_id,role,agent_id,staff_role,login_email').order('created_at');
+   if(spr.error)throw spr.error;
+   staffProfiles=spr.data||[];
  }
  render();
 }
@@ -74,7 +75,8 @@ function render(){
    }));
  }
  $('approvalTab').classList.toggle('hidden',!canApprove);$('tab-approvals').classList.toggle('hidden',!canApprove);
- $('propertiesTable').innerHTML=table(['Reference','Owner','District','Purchase price','Discord ID','Status'],properties.map(p=>[esc(p.property_ref),esc(p.owner_ic_name),p.district,money(p.purchase_price),esc(p.owner_discord_id||'Not linked'),status(p.status)]));
+ $('assignedAgent').innerHTML='<option value="">Unassigned</option>'+staffAgents.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+esc(a.rank||'Agent')+'</option>').join('');
+ $('propertiesTable').innerHTML=table(['Reference','Owner','District','Assigned agent','Purchase price','Discord ID','Status'],properties.map(p=>{const a=staffAgents.find(x=>x.id===p.assigned_agent_id);return [esc(p.property_ref),esc(p.owner_ic_name),p.district,esc(a?.name||'Unassigned'),money(p.purchase_price),esc(p.owner_discord_id||'Not linked'),status(p.status)]}));
  $('obligationsTable').innerHTML=table(['Property ID','Period','Due date','Tax rate','Amount due','Status'],obligations.map(o=>{const p=properties.find(x=>x.id===o.property_id);return [esc(p?.property_ref||o.property_id),o.period_start+' – '+o.period_end,o.due_date,(Number(o.tax_rate)*100).toFixed(2)+'%',money(o.amount_due),status(o.status)]}));
  $('obligationId').innerHTML='<option value="">Select an unpaid tax obligation</option>'+obligations.filter(o=>o.status!=='paid'&&o.status!=='waived').map(o=>{const p=properties.find(x=>x.id===o.property_id);return '<option value="'+o.id+'">'+esc(p?.property_ref||'Property')+' · '+o.due_date+' · '+money(o.amount_due)+'</option>'}).join('');
  $('paymentsTable').innerHTML=table(['Property','Amount','Received','Reference','Status'],payments.map(x=>{const o=obligations.find(y=>y.id===x.obligation_id),p=properties.find(y=>y.id===o?.property_id);return [esc(p?.property_ref||'—'),money(x.amount_received),new Date(x.received_at).toLocaleString(),esc(x.payment_reference||'—'),status(x.status)]}));
@@ -85,7 +87,7 @@ function render(){
 window.assignStaffRole=async(id)=>{const role=document.getElementById('role-'+id)?.value;if(!role){alert('Choose a staff role first.');return;}if(!confirm('Assign '+role+' to this staff account?'))return;const {error}=await db.rpc('admin_set_staff_role',{p_user_id:id,p_staff_role:role});if(error){alert(error.message);return;}await load();alert('Staff role updated.');};
 window.reviewProperty=async(id,approve)=>{const reason=approve?'':(prompt('Reason for rejection:')||'');if(!approve&&!reason.trim())return;const {error}=await db.rpc('review_property',{p_property_id:id,p_approve:approve,p_reason:reason});if(error){alert(error.message);return;}await load();};
 window.reviewPayment=async(id,approve)=>{const reason=approve?'':(prompt('Reason for rejection:')||'');if(!approve&&!reason.trim())return;const {error}=await db.rpc('review_property_tax_payment',{p_payment_id:id,p_approve:approve,p_reason:reason});if(error){alert(error.message);return;}await load();};
-$('propertyForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const {data,error}=await db.rpc('submit_property',{p_property_ref:$('propertyRef').value.trim(),p_district:Number($('district').value),p_address:$('address').value.trim(),p_owner_ic_name:$('ownerName').value.trim(),p_owner_ic_number:$('ownerNumber').value.trim(),p_owner_discord_id:$('ownerDiscord').value.trim()||null,p_purchase_price:Number($('purchasePrice').value),p_purchased_on:$('purchasedOn').value});if(error)throw error;e.target.reset();msg('propertyMsg','Property submitted for management approval.');await load();}catch(err){msg('propertyMsg',err.message,true)}finally{b.disabled=false}};
+$('propertyForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const {data,error}=await db.rpc('submit_property',{p_property_ref:$('propertyRef').value.trim(),p_district:Number($('district').value),p_address:$('address').value.trim(),p_owner_ic_name:$('ownerName').value.trim(),p_owner_ic_number:$('ownerNumber').value.trim(),p_owner_discord_id:$('ownerDiscord').value.trim()||null,p_purchase_price:Number($('purchasePrice').value),p_purchased_on:$('purchasedOn').value});if(error)throw error;if($('assignedAgent').value){const assign=await db.rpc('assign_property_agent',{p_property_id:data,p_agent_id:$('assignedAgent').value});if(assign.error)throw assign.error;}e.target.reset();msg('propertyMsg','Property submitted for management approval.');await load();}catch(err){msg('propertyMsg',err.message,true)}finally{b.disabled=false}};
 $('paymentForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await db.rpc('submit_property_tax_payment',{p_obligation_id:$('obligationId').value,p_amount:Number($('paymentAmount').value),p_payment_reference:$('paymentReference').value.trim()||null});if(error)throw error;e.target.reset();msg('paymentMsg','Payment submitted for management approval.');await load();}catch(err){msg('paymentMsg',err.message,true)}finally{b.disabled=false}};
 $('login').onclick=async()=>{msg('loginMsg','Signing in…');const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)msg('loginMsg',error.message,true)};
 $('logout').onclick=()=>db.auth.signOut();
