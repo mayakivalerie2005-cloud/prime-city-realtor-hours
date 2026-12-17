@@ -27,7 +27,7 @@ jobs:
             exit 1
           fi
 
-          curl --fail --silent --show-error \
+          curl --fail-with-body --silent --show-error \
             --request POST \
             "$SUPABASE_URL/functions/v1/property-tax-notifications" \
             --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
