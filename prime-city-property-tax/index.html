@@ -55,7 +55,7 @@ async function load(){
 function render(){
  $('countProperties').textContent=properties.length;$('countPending').textContent=properties.filter(x=>x.status==='pending').length;$('countDue').textContent=obligations.filter(x=>['due','overdue'].includes(x.status)).length;
  const canApprove=['Head of Real Estate','Senior Estate Agent'].includes(staffRole);
- $('approvalTab').classList.toggle('hidden',!canApprove);$('tab-approvals').classList.toggle('hidden',!canApprove||!$('tab-approvals').classList.contains('hidden'));
+ $('approvalTab').classList.toggle('hidden',!canApprove);$('tab-approvals').classList.toggle('hidden',!canApprove);
  $('propertiesTable').innerHTML=table(['Reference','Owner','District','Purchase price','Discord ID','Status'],properties.map(p=>[esc(p.property_ref),esc(p.owner_ic_name),p.district,money(p.purchase_price),esc(p.owner_discord_id||'Not linked'),status(p.status)]));
  $('obligationsTable').innerHTML=table(['Property ID','Period','Due date','Tax rate','Amount due','Status'],obligations.map(o=>{const p=properties.find(x=>x.id===o.property_id);return [esc(p?.property_ref||o.property_id),o.period_start+' – '+o.period_end,o.due_date,(Number(o.tax_rate)*100).toFixed(2)+'%',money(o.amount_due),status(o.status)]}));
  $('obligationId').innerHTML='<option value="">Select an unpaid tax obligation</option>'+obligations.filter(o=>o.status!=='paid'&&o.status!=='waived').map(o=>{const p=properties.find(x=>x.id===o.property_id);return '<option value="'+o.id+'">'+esc(p?.property_ref||'Property')+' · '+o.due_date+' · '+money(o.amount_due)+'</option>'}).join('');
