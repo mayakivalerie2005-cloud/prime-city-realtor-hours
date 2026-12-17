@@ -112,8 +112,7 @@ function render(){
  const fallbackDue=p=>{const rows=obligations.filter(o=>o.property_id===p.id).sort((a,b)=>a.due_date.localeCompare(b.due_date));const paid=rows.filter(o=>o.status==='paid');if(paid.length)return addDays(paid[paid.length-1].due_date,7);if(!p.purchased_on)return null;const first=addDays(p.purchased_on,7),today=watToday();if(first>=today)return first;const gap=Math.floor((Date.parse(today+'T00:00:00Z')-Date.parse(first+'T00:00:00Z'))/86400000);return addDays(first,(Math.floor(gap/7)+1)*7)};
  // New management workspaces
  const activeProps=properties.filter(p=>p.status==='active');
- ['inspectionProperty','documentProperty','noteProperty'].forEach(id=>$(id).innerHTML='<option value="">Select property</option>'+activeProps.map(p=>'<option value="'+p.id+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join(''));
- $('inspectionAgent').innerHTML='<option value="">Unassigned</option>'+staffAgents.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
+ ['documentProperty','noteProperty'].forEach(id=>$(id).innerHTML='<option value="">Select property</option>'+activeProps.map(p=>'<option value="'+p.id+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join(''));
  const openObligations=obligations.filter(o=>!['paid','waived'].includes(o.status));
  ['disputeObligation','waiverObligation'].forEach(id=>$(id).innerHTML='<option value="">Select tax period</option>'+openObligations.map(o=>{const p=properties.find(x=>x.id===o.property_id);return '<option value="'+o.id+'">'+esc(p?.property_ref||'Property')+' · '+o.due_date+' · '+money(o.amount_due)+'</option>'}).join(''));
  $('waiverPanel').classList.toggle('hidden',!(isAdmin||canApprove));
