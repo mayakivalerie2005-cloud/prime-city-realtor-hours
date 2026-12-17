@@ -30,16 +30,13 @@ grant all privileges on public.agent_discord_notifications to service_role;
 create or replace function public.queue_prime_city_management_notification(
   p_event_key text, p_message text
 ) returns void language plpgsql security definer set search_path=public as $$
-declare v_channel text := current_setting('app.settings.prime_city_notification_channel_id', true);
 begin
-  -- Channel ID is passed by the Edge Function from its secret; this helper is
-  -- intentionally not used for management messages without a configured target.
-  if v_channel is not null and length(trim(v_channel)) > 0 then
-    insert into public.agent_discord_notifications(event_key,recipient_type,recipient_discord_id,message_content)
-    values(p_event_key,'management',v_channel,p_message)
-    on conflict do nothing;
-  end if;
-end $$;
+  -- The real channel ID stays in Edge Function secrets. The dispatcher routes
+  -- this internal marker to PRIME_CITY_NOTIFICATION_CHANNEL_ID.
+  insert into public.agent_discord_notifications(event_key,recipient_type,recipient_discord_id,message_content)
+  values(p_event_key,'management','management',p_message)
+  on conflict do nothing;
+end $;
 
 create or replace function public.queue_prime_city_agent_notification(
   p_event_key text, p_agent_id uuid, p_message text
