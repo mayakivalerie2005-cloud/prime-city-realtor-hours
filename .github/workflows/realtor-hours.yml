@@ -3,7 +3,6 @@ name: PRIME CITY Realtor Hours
 
 on:
   workflow_dispatch:
-
   schedule:
     - cron: '*/5 * * * *'
 
@@ -23,26 +22,26 @@ jobs:
       - name: Get repository files
         uses: actions/checkout@v4
 
-      - name: Create or update business-hours announcement
+      - name: Update live business status
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
           node <<'NODE'
           const fs = require("fs");
 
-          const tz = "Africa/Lagos";
-          const now = new Date();
+          const TZ = "Africa/Lagos";
           const webhook = process.env.DISCORD_WEBHOOK_URL;
           const idFile = ".github/prime-city-message-id.txt";
+          const now = new Date();
 
           if (!webhook) {
             throw new Error("DISCORD_WEBHOOK_URL secret is missing.");
           }
 
-          function getParts(date) {
+          function parts(date) {
             return Object.fromEntries(
               new Intl.DateTimeFormat("en-GB", {
-                timeZone: tz,
+                timeZone: TZ,
                 year: "numeric",
                 month: "2-digit",
                 day: "2-digit",
@@ -54,13 +53,12 @@ jobs:
             );
           }
 
-          function localToUTC(year, month, day, hour, minute) {
-            const target = Date.UTC(year, month - 1, day, hour, minute);
+          function localToUTC(y, m, d, h, min) {
+            const target = Date.UTC(y, m - 1, d, h, min);
             let result = new Date(target);
 
             for (let i = 0; i < 3; i++) {
-              const p = getParts(result);
-
+              const p = parts(result);
               const actual = Date.UTC(
                 Number(p.year),
                 Number(p.month) - 1,
@@ -75,82 +73,67 @@ jobs:
             return result;
           }
 
-          const p = getParts(now);
-
-          const year = Number(p.year);
-          const month = Number(p.month);
-          const day = Number(p.day);
-          const weekday = p.weekday;
+          const today = parts(now);
+          const year = Number(today.year);
+          const month = Number(today.month);
+          const day = Number(today.day);
+          const weekday = today.weekday;
 
           const isSunday = weekday === "Sun";
-
           const openingHour = isSunday ? 13 : 9;
           const closingHour = isSunday ? 15 : 18;
 
           const currentMinutes =
-            Number(p.hour) * 60 + Number(p.minute);
-
-          const openingMinutes = openingHour * 60;
-          const closingMinutes = closingHour * 60;
+            Number(today.hour) * 60 + Number(today.minute);
 
           const isOpen =
-            currentMinutes >= openingMinutes &&
-            currentMinutes < closingMinutes;
+            currentMinutes >= openingHour * 60 &&
+            currentMinutes < closingHour * 60;
 
           const isEmergency = isSunday && isOpen;
 
-          const dayLabel = new Intl.DateTimeFormat("en-GB", {
-            timeZone: tz,
+          const dayName = new Intl.DateTimeFormat("en-GB", {
+            timeZone: TZ,
             weekday: "long"
           }).format(now).toUpperCase();
 
-          const dateLabel = new Intl.DateTimeFormat("en-GB", {
-            timeZone: tz,
+          const dateName = new Intl.DateTimeFormat("en-GB", {
+            timeZone: TZ,
             day: "numeric",
             month: "long",
             year: "numeric"
           }).format(now).toUpperCase();
 
-          // Today's opening and closing timestamps.
-          // Discord converts these automatically for each viewer.
           const openStamp = Math.floor(
-            localToUTC(
-              year, month, day, openingHour, 0
-            ).getTime() / 1000
+            localToUTC(year, month, day, openingHour, 0).getTime() / 1000
           );
 
           const closeStamp = Math.floor(
-            localToUTC(
-              year, month, day, closingHour, 0
-            ).getTime() / 1000
+            localToUTC(year, month, day, closingHour, 0).getTime() / 1000
           );
 
-          // Calculate the next opening when the office is closed.
+          // Find the next opening time when currently closed.
           let nextOpenStamp = null;
 
           if (!isOpen) {
             for (let offset = 0; offset <= 7; offset++) {
-              const candidateDate = new Date(
+              const date = new Date(
                 Date.UTC(year, month - 1, day + offset)
               );
 
-              const cy = candidateDate.getUTCFullYear();
-              const cm = candidateDate.getUTCMonth() + 1;
-              const cd = candidateDate.getUTCDate();
+              const y = date.getUTCFullYear();
+              const m = date.getUTCMonth() + 1;
+              const d = date.getUTCDate();
 
-              const noon = localToUTC(cy, cm, cd, 12, 0);
-              const candidateWeekday = getParts(noon).weekday;
+              const noon = localToUTC(y, m, d, 12, 0);
+              const nextWeekday = parts(noon).weekday;
+              const nextHour = nextWeekday === "Sun" ? 13 : 9;
 
-              const nextOpeningHour =
-                candidateWeekday === "Sun" ? 13 : 9;
+              const nextOpening = localToUTC(y, m, d, nextHour, 0);
 
-              const candidateOpening = localToUTC(
-                cy, cm, cd, nextOpeningHour, 0
-              );
-
-              if (candidateOpening.getTime() > now.getTime()) {
+              if (nextOpening.getTime() > now.getTime()) {
                 nextOpenStamp = Math.floor(
-                  candidateOpening.getTime() / 1000
+                  nextOpening.getTime() / 1000
                 );
                 break;
               }
@@ -162,7 +145,7 @@ jobs:
           let colour;
 
           if (isEmergency) {
-            status = "🟠 EMERGENCY SERVICES OPEN";
+            status = "🟠 EMERGENCY ONLY";
             statusDescription =
               "Urgent property-related matters may be reviewed, subject to staff availability.";
             colour = 0xF39C12;
@@ -185,12 +168,12 @@ jobs:
           const fields = [
             {
               name: "📅 DAY",
-              value: `**${dayLabel}**`,
+              value: `**${dayName}**`,
               inline: true
             },
             {
               name: "🗓️ DATE",
-              value: dateLabel,
+              value: dateName,
               inline: true
             },
             {
@@ -220,14 +203,14 @@ jobs:
           }
 
           const embed = {
-            title: `👑 PRIME CITY REAL ESTATE | ${dayLabel}`,
+            title: `👑 PRIME CITY REAL ESTATE | ${dayName}`,
             description:
               "🏡 **LIVE BUSINESS STATUS**\n\n" +
               "Your PRIME CITY real estate team is here to assist with property purchases, sales, viewings and enquiries.",
             color: colour,
             fields,
             footer: {
-              text: "PRIME CITY REAL ESTATE • OFFICIAL STATUS • WAT"
+              text: "PRIME CITY REAL ESTATE • LIVE STATUS • WAT"
             },
             timestamp: now.toISOString()
           };
@@ -235,9 +218,7 @@ jobs:
           async function createMessage() {
             const response = await fetch(`${webhook}?wait=true`, {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json"
-              },
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 embeds: [embed],
                 allowed_mentions: { parse: [] }
@@ -251,23 +232,18 @@ jobs:
               );
             }
 
-            return await response.json();
+            return response.json();
           }
 
-          async function editMessage(messageId) {
-            return await fetch(
-              `${webhook}/messages/${messageId}`,
-              {
-                method: "PATCH",
-                headers: {
-                  "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                  embeds: [embed],
-                  allowed_mentions: { parse: [] }
-                })
-              }
-            );
+          async function editMessage(id) {
+            return fetch(`${webhook}/messages/${id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                embeds: [embed],
+                allowed_mentions: { parse: [] }
+              })
+            });
           }
 
           async function main() {
@@ -283,7 +259,7 @@ jobs:
               const response = await editMessage(messageId);
 
               if (response.ok) {
-                console.log("Existing announcement updated successfully.");
+                console.log(`Updated existing announcement: ${status}`);
                 return;
               }
 
@@ -294,7 +270,7 @@ jobs:
                 );
               }
 
-              console.log("Old message not found. Creating replacement.");
+              console.log("Saved message no longer exists. Creating replacement.");
             }
 
             const message = await createMessage();
@@ -305,8 +281,8 @@ jobs:
 
             fs.writeFileSync(idFile, message.id + "\n");
 
-            console.log("New announcement created.");
-            console.log("New message ID saved.");
+            console.log(`Created announcement: ${status}`);
+            console.log("Message ID saved.");
           }
 
           main().catch(error => {
