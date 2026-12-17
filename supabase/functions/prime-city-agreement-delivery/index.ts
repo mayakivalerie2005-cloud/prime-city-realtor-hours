@@ -29,7 +29,7 @@ Deno.serve(async(req)=>{
   documentName=String(form.get("document_name")||"Purchase Agreement").trim().slice(0,180);
   if(!propertyId||!/^\d{17,20}$/.test(channelId))return reply(400,{error:"A property and valid Discord ticket channel ID are required."});
   const {data:property,error}=await adminDb.from("properties").select("id,property_ref,status").eq("id",propertyId).single();
-  if(error||!property||property.status!=="active")return reply(404,{error:"Active property not found."});
+  if(error||!property||String(property.status).toLowerCase()!=="active")return reply(404,{error:"Active property lookup failed.",diagnostic:{property_id_received:propertyId,lookup_error:error?.message||null,property_found:!!property,property_status:property?.status??null}});
  }else if(action==="complete"){
   deliveryId=String(form.get("delivery_id")||"");
   if(!deliveryId)return reply(400,{error:"Agreement delivery ID is required."});
