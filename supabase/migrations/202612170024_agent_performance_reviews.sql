@@ -8,7 +8,7 @@ create table if not exists public.agent_activities (
   activity_date date not null default (now() at time zone 'Africa/Lagos')::date,
   quantity integer not null default 1 check (quantity between 1 and 100),
   notes text check (notes is null or length(notes) <= 1000),
-  submitted_by uuid not null default auth.uid() references auth.users(id) on delete set null,
+  submitted_by uuid default auth.uid() references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
 create index if not exists agent_activities_agent_date_idx
