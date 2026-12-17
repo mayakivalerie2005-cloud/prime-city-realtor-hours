@@ -46,25 +46,14 @@ Deno.serve(async (req) => {
       (identity) => identity.provider === "discord",
     );
 
-    if (!discordIdentity?.provider_id) {
-      return respond(409, {
-        error: "No linked Discord identity was found. Complete Link Discord from your signed-in payroll account first.",
-      });
-    }
-
-    const discordUserId = String(discordIdentity.provider_id);
-    if (!/^[0-9]{17,20}$/.test(discordUserId)) {
-      console.error("Discord identity returned an unexpected provider ID format.");
-      return respond(422, { error: "Discord returned an invalid account identifier." });
-    }
-
-    // Use service-role access only after verifying the caller and identity.
+    // Use service-role access only after verifying the caller. The user ID
+    // comes exclusively from the access token verified above.
     const adminClient = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // Read identities from the Auth Admin API as a fallback. The user ID
-    // comes only from the access token verified above.
+    // Some Auth responses omit identities. Check the Admin API before
+    // deciding that the Discord identity is missing.
     if (!discordIdentity?.provider_id) {
       const { data: adminUserData, error: adminUserError } =
         await adminClient.auth.admin.getUserById(user.id);
@@ -75,6 +64,18 @@ Deno.serve(async (req) => {
       discordIdentity = (adminUserData.user?.identities ?? []).find(
         (identity) => identity.provider === "discord",
       );
+    }
+
+    if (!discordIdentity?.provider_id) {
+      return respond(409, {
+        error: "No linked Discord identity was found on this payroll account. Please retry Discord authorisation, then contact management if it continues.",
+      });
+    }
+
+    const discordUserId = String(discordIdentity.provider_id);
+    if (!/^[0-9]{17,20}$/.test(discordUserId)) {
+      console.error("Discord identity returned an unexpected provider ID format.");
+      return respond(422, { error: "Discord returned an invalid account identifier." });
     }
 
     const { data: profile, error: profileError } = await adminClient
