@@ -23,7 +23,7 @@ const rows=agents.map(a=>{const own=sales.filter(s=>s.agent_id===a.id);const tot
 const totalSales=sales.reduce((n,s)=>n+Number(s.amount),0);const totalCommission=Number((totalSales*0.05).toFixed(2));
 const fmtMoney=n=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
 const lines=rows.length?rows.map(a=>`**${a.agent}** — ${a.properties_sold} sold · Sales ${fmtMoney(a.sales_total)} · Commission **${fmtMoney(a.commission_total)}**`).join('\n'):'No confirmed property sales this week.';
-const content=`👑 **PRIME CITY REAL ESTATE**\n📊 **WEEKLY AGENT PAYROLL**\nWeek: ${weekStart} to ${weekEnd} (WAT)\n\n${lines}\n\n**BUSINESS TOTALS**\nProperties sold: **${sales.length}**\nTotal sales: **${fmtMoney(totalSales)}**\nCommission rate: **15%**\n💰 **TOTAL AGENT PAYOUT: ${fmtMoney(totalCommission)}**`;
+const content=`👑 **PRIME CITY REAL ESTATE**\n📊 **WEEKLY AGENT PAYROLL**\nWeek: ${weekStart} to ${weekEnd} (WAT)\n\n${lines}\n\n**BUSINESS TOTALS**\nProperties sold: **${sales.length}**\nTotal sales: **${fmtMoney(totalSales)}**\nCommission rate: **5%**\n💰 **TOTAL AGENT PAYOUT: ${fmtMoney(totalCommission)}**`;
 const discord=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});
 if(!discord.ok)throw new Error(`Discord webhook failed (${discord.status}): ${await discord.text()}`);
 await post('payroll_runs',{week_start:weekStart,week_end:weekEnd,properties_sold:sales.length,sales_total:totalSales,commission_rate:0.05,commission_total:totalCommission,breakdown:rows});
