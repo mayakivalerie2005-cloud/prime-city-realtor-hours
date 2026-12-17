@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   }
 
   const pendingRes = await fetch(
-    `${base}/rest/v1/property_discord_notifications?status=eq.pending&select=id,recipient_discord_id,message_content,attempts&order=created_at.asc&limit=100`,
+    `${base}/rest/v1/property_discord_notifications?status=in.(pending,failed)&attempts=lt.5&select=id,recipient_discord_id,message_content,attempts&order=created_at.asc&limit=100`,
     { headers },
   );
   if (!pendingRes.ok) {
