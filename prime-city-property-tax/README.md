@@ -86,3 +86,33 @@ The payment workflow also prevents submitted approved/pending amounts from excee
 The portal and automation workflow are committed, but they are **not live until the database migrations are applied, the GitHub secret is configured, and the portal is published through GitHub Pages**. The portal has not yet been tested against the live Supabase project.
 
 Discord DM reminders, Tickety property-ticket linking, appointment management, and notification retry handling are still outstanding. Keep Supabase service-role credentials out of browser code and Git history.
+
+
+## Property & Tax Management expansion
+
+Migration `202612170018_property_tax_management_expansion.sql` adds:
+- Property staff notes with staff/management visibility.
+- Property document links (store files in an access-controlled storage location; the portal stores the link).
+- Inspection scheduling and records.
+- Tax disputes and management review.
+- Management-approved partial or full tax waivers with reasons and audit records.
+- Ownership transfer RPC for administrators.
+- Partial tax payments. Payments can be smaller than the remaining balance but cannot exceed it; the existing two-day payment window for non-admin staff remains unchanged.
+
+The expanded portal adds homeowner profiles (grouped by linked Discord ID / owner IC number), printable owner tax statements, a WAT calendar of tax due dates/appointments/inspections, CSV tax reporting, inspection scheduling, document links, internal notes, dispute submission/review and waiver controls. Approved payment records can be printed as receipts where enabled in the payment register.
+
+### Apply the expansion
+
+Run `supabase/migrations/202612170018_property_tax_management_expansion.sql` in the Supabase SQL Editor after migrations 003–017. Do not run it against a different Supabase project. It is additive and preserves existing tax obligations and payment history.
+
+### Homeowner Discord balance command
+
+The Edge Function `supabase/functions/homeowner-tax-balance/index.ts` implements a private `/tax-balance` Discord interaction. It identifies the homeowner using the Discord account ID, returns only their linked active properties and outstanding tax balances, and responds ephemerally.
+
+Before this command can work:
+1. Deploy the function as `homeowner-tax-balance`.
+2. Add the Discord application's **Public Key** as the Supabase Edge Function secret `DISCORD_PUBLIC_KEY`. Keep the bot token and service-role key server-side only.
+3. In the Discord Developer Portal, register a `tax-balance` slash command with no options and set the Interactions Endpoint URL to `https://ujpbjioxnrdnohzlltnt.supabase.co/functions/v1/homeowner-tax-balance`.
+4. Complete Discord's endpoint verification and test using a homeowner Discord ID already linked to a property.
+
+The command requires the homeowner's Discord ID to be stored on their property record. Homeowners still do not receive portal logins. A separate payment or property-change action is not exposed through the command; owners must contact the agency/ticket system for those requests.
