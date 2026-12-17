@@ -8,8 +8,8 @@ begin
  if p_amount is null or p_amount<=0 then raise exception 'Payment amount must be greater than zero'; end if;
  select * into v_obligation from public.property_tax_obligations where id=p_obligation_id for update;
  if not found or v_obligation.status in ('paid','waived') then raise exception 'Tax obligation not found or not payable'; end if;
- if not v_is_admin and (now() at time zone 'Africa/Lagos')::date > v_obligation.due_date-2 then
-  raise exception 'Tax payments must be submitted at least 2 days before the selected due date. Contact an Admin for an override.';
+ if not v_is_admin and (now() at time zone 'Africa/Lagos')::date < v_obligation.due_date-2 then
+  raise exception 'This tax period cannot be paid until 2 days before its due date. Contact an Admin for an override.';
  end if;
  select coalesce(sum(amount_received),0) into v_committed from public.property_tax_payments where obligation_id=p_obligation_id and status in ('approved','pending_approval');
  if p_amount>v_obligation.amount_due-v_committed then raise exception 'Payment exceeds the remaining tax balance'; end if;
