@@ -26,6 +26,8 @@ create table if not exists public.property_discord_notifications (
 create index if not exists property_discord_notifications_pending_idx
   on public.property_discord_notifications(status,created_at);
 
+grant select, insert, update on public.property_discord_notifications to service_role;
+
 alter table public.property_discord_notifications enable row level security;
 drop policy if exists "property notifications management read" on public.property_discord_notifications;
 create policy "property notifications management read"
