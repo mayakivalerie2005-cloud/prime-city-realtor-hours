@@ -63,8 +63,11 @@ Apply the migrations in filename order after reviewing them against the live Sup
 2. `202612170004_property_staff_roles.sql`
 3. `202612170005_require_explicit_property_role.sql`
 4. `202612170006_property_tax_cycles_and_payment_safety.sql`
+5. `202612170007_property_discord_notifications.sql`
 
-The daily GitHub Actions workflow `.github/workflows/property-tax-cycle.yml` calls the secured `generate_property_tax_cycles` RPC at **01:15 WAT**. It creates weekly obligations for active properties, keeps each obligation at 3% of original purchase price, and marks unpaid due obligations overdue. To enable it, add the Supabase **service-role key** as a GitHub Actions repository secret named `SUPABASE_SERVICE_ROLE_KEY`. Never put this key in the HTML, a public repository file, or a client-side environment variable. Run the workflow manually once after the migrations and secret are configured to test it.
+The daily GitHub Actions workflow `.github/workflows/property-tax-cycle.yml` calls the secured `generate_property_tax_cycles` RPC at **01:15 WAT**. It creates weekly obligations for active properties, keeps each obligation at 3% of original purchase price, and marks unpaid due obligations overdue. To enable it, add the Supabase **service-role key** as a GitHub Actions repository secret named `SUPABASE_SERVICE_ROLE_KEY`. Never put this key in the HTML, a public repository file, or a client-side environment variable.
+
+The Discord DM dispatcher is `supabase/functions/property-tax-notifications/index.ts`. Deploy it as the Supabase Edge Function `property-tax-notifications`, then set the Supabase Edge Function secret `DISCORD_BOT_TOKEN` to the bot token using the Supabase secrets interface/CLI. Do not commit the token. The daily workflow `.github/workflows/property-tax-discord-reminders.yml` invokes it at **01:20 WAT**. Add the same GitHub repository secret `SUPABASE_SERVICE_ROLE_KEY` for the workflow. The bot must be in the relevant server and able to create DM channels; users must allow DMs from the bot/server. The queue sends owner and assigned-agent reminders 2 days before due, on the due date, and overdue notices to linked staff/management. Approved tax payments queue a confirmation DM for the owner and assigned agent. Failed sends are retried up to five attempts.
 
 The payment workflow also prevents submitted approved/pending amounts from exceeding the remaining balance, and keeps an obligation in payment-pending status while another payment is awaiting review.
 
