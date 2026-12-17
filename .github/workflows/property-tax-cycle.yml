@@ -1,0 +1,36 @@
+name: PRIME CITY - Daily Property Tax Cycle
+
+on:
+  schedule:
+    # 01:15 WAT (Africa/Lagos) every day
+    - cron: '15 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-city-property-tax-cycle
+  cancel-in-progress: false
+
+jobs:
+  generate-tax-cycles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate weekly tax obligations and mark overdue balances
+        env:
+          SUPABASE_URL: https://ujpbjioxnrdnohzlltnt.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Missing GitHub secret SUPABASE_SERVICE_ROLE_KEY"
+            exit 1
+          fi
+
+          curl --fail --silent --show-error \
+            --request POST \
+            "$SUPABASE_URL/rest/v1/rpc/generate_property_tax_cycles" \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{}'
