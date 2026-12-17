@@ -124,6 +124,7 @@ function render(){
  // New management workspaces
  const activeProps=properties.filter(p=>p.status==='active');
  ['documentProperty','noteProperty'].forEach(id=>$(id).innerHTML='<option value="">Select property</option>'+activeProps.map(p=>'<option value="'+p.id+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join(''));
+ $('sendAgreementProperty').innerHTML='<option value="">Select active property</option>'+activeProps.map(p=>'<option value="'+p.id+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join('');
  const openObligations=obligations.filter(o=>!['paid','waived'].includes(o.status));
  ['disputeObligation','waiverObligation'].forEach(id=>$(id).innerHTML='<option value="">Select tax period</option>'+openObligations.map(o=>{const p=properties.find(x=>x.id===o.property_id);return '<option value="'+o.id+'">'+esc(p?.property_ref||'Property')+' · '+o.due_date+' · '+money(o.amount_due)+'</option>'}).join(''));
  $('waiverPanel').classList.toggle('hidden',!(isAdmin||canApprove));
