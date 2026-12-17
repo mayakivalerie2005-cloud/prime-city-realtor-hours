@@ -58,7 +58,7 @@ async function load(){
  const {data:p,error:pe}=await db.from('profiles').select('role,agent_id,staff_role').eq('user_id',u.user.id).single();if(pe)throw pe;profile=p;
  staffRole=p.staff_role||null;
  if(!['admin','agent'].includes(p.role))throw new Error('This account is not authorised for the staff portal.');
- const [pr,ob,pa,ap,ins,docs,nts,dis,waiv,tr]=await Promise.all([
+ const [pr,ob,pa,ap,docs,nts,dis,waiv,tr]=await Promise.all([
  db.from('properties').select('*').order('created_at',{ascending:false}),
  db.from('property_tax_obligations').select('*').order('due_date'),
  db.from('property_tax_payments').select('*').order('created_at',{ascending:false}),
@@ -69,7 +69,7 @@ async function load(){
  db.from('property_tax_waivers').select('*').order('created_at',{ascending:false}),
  db.from('property_transfer_requests').select('*').order('created_at',{ascending:false})
  ]);
- if(pr.error||ob.error||pa.error||ap.error||docs.error||nts.error||dis.error||waiv.error||tr.error)throw pr.error||ob.error||pa.error||ap.error||ins.error||docs.error||nts.error||dis.error||waiv.error||tr.error;
+ if(pr.error||ob.error||pa.error||ap.error||docs.error||nts.error||dis.error||waiv.error||tr.error)throw pr.error||ob.error||pa.error||ap.error||docs.error||nts.error||dis.error||waiv.error||tr.error;
  properties=pr.data||[];obligations=ob.data||[];payments=pa.data||[];appointments=ap.data||[];documents=docs.data||[];notes=nts.data||[];disputes=dis.data||[];waivers=waiv.data||[];transferRequests=tr.data||[];
  staffProfiles=[];staffAgents=[];
  const sar=await db.from('agents').select('id,name,rank,active').eq('active',true).order('name');
