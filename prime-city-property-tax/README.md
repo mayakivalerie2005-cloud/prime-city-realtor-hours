@@ -64,6 +64,7 @@ Apply the migrations in filename order after reviewing them against the live Sup
 3. `202612170005_require_explicit_property_role.sql`
 4. `202612170006_property_tax_cycles_and_payment_safety.sql`
 5. `202612170007_property_discord_notifications.sql`
+6. `202612170008_property_agent_assignment.sql`
 
 The daily GitHub Actions workflow `.github/workflows/property-tax-cycle.yml` calls the secured `generate_property_tax_cycles` RPC at **01:15 WAT**. It creates weekly obligations for active properties, keeps each obligation at 3% of original purchase price, and marks unpaid due obligations overdue. To enable it, add the Supabase **service-role key** as a GitHub Actions repository secret named `SUPABASE_SERVICE_ROLE_KEY`. Never put this key in the HTML, a public repository file, or a client-side environment variable.
 
