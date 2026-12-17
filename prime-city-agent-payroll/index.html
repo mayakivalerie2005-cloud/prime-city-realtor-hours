@@ -90,11 +90,15 @@ async function load(){
       db.from('agents').select('*').order('name'),
       db.from('sales').select('*,agents(name)').order('sold_at',{ascending:false}),
       db.from('payroll_runs').select('*').order('week_start',{ascending:false}),
-      db.from('profiles').select('agent_id,login_email').not('agent_id','is',null)
+      db.from('profiles').select('agent_id,login_email').not('agent_id','is',null),
+      db.from('discord_link_audit')
+        .select('id,agent_id,agent_name,action,old_discord_user_id,new_discord_user_id,actor_user_id,created_at')
+        .order('created_at',{ascending:false})
+        .limit(100)
     ]);
 
-    if(a.error || s.error || p.error || loginProfiles.error){
-      throw(a.error || s.error || p.error || loginProfiles.error);
+    if(a.error || s.error || p.error || loginProfiles.error || audit.error){
+      throw(a.error || s.error || p.error || loginProfiles.error || audit.error);
     }
 
     const emailByAgent = new Map(
@@ -108,6 +112,7 @@ async function load(){
 
     sales = s.data;
     payroll = p.data;
+    discordAudit = audit.data || [];
 
     $('adminTabs').classList.remove('hidden');
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('hidden'));
