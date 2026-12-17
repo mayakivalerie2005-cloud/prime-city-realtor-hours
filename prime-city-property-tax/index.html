@@ -40,7 +40,7 @@ let profile=null,staffRole=null,properties=[],obligations=[],payments=[],appoint
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Number(n||0));
-const watLocalToIso=value=>{const m=/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value||'');if(!m)throw new Error('Enter a valid WAT appointment date and time.');return new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4])-1,Number(m[5]))).toISOString()};
+const watLocalToIso=value=>{const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value||'');if(!m)throw new Error('Enter a valid WAT appointment date and time.');return new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4])-1,Number(m[5]))).toISOString()};
 const formatWAT=value=>new Date(value).toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'});
 function msg(id,text,bad=false){$(id).textContent=text;$(id).className='msg'+(bad?' error':'')}
 function tab(name){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['properties','register','tax','appointments','approvals','staffroles','owners','calendar','inspections','records','disputes'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==name))}
