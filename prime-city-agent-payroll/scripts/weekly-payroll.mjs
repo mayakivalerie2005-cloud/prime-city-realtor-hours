@@ -28,4 +28,9 @@ const discord=await fetch(webhook,{method:'POST',headers:{'Content-Type':'applic
 if(!discord.ok)throw new Error(`Discord webhook failed (${discord.status}): ${await discord.text()}`);
 await post('payroll_runs',{week_start:weekStart,week_end:weekEnd,properties_sold:sales.length,sales_total:totalSales,commission_rate:0.05,commission_total:totalCommission,breakdown:rows});
 if(rows.length) await post('payroll_agent_rows', rows.map(a=>({week_start:weekStart,week_end:weekEnd,agent_id:a.agent_id,properties_sold:a.properties_sold,sales_total:a.sales_total,commission_rate:0.05,commission_total:a.commission_total}))); 
-console.log(`Posted and archived payroll for ${weekStart}–${weekEnd}.`);
+// Queue the management-channel payroll-generated notification, then dispatch queued events.
+const queued=await fetch(`${url}/rest/v1/rpc/queue_prime_city_payroll_generated`,{method:'POST',headers,body:JSON.stringify({p_week_start:weekStart,p_week_end:weekEnd,p_properties:sales.length,p_sales:totalSales,p_commission:totalCommission})});
+if(!queued.ok)throw new Error(`Could not queue payroll notification (${queued.status}): ${await queued.text()}`);
+const dispatch=await fetch(`${url}/functions/v1/agent-discord-notifications`,{method:'POST',headers});
+if(!dispatch.ok)throw new Error(`Discord notification dispatch failed (${dispatch.status}): ${await dispatch.text()}`);
+console.log(`Posted and archived payroll for ${weekStart}–${weekEnd}. Discord notifications: ${await dispatch.text()}`);
