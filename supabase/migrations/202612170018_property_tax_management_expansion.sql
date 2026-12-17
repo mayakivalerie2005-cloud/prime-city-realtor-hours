@@ -112,7 +112,7 @@ begin
  where obligation_id=p_obligation_id and status in ('approved','pending_approval');
  v_remaining:=round(v_obligation.amount_due-v_committed,2);
  if v_remaining<=0 then raise exception 'This tax obligation has no outstanding balance.'; end if;
- if round(p_amount,2)>v_remaining then raise exception 'Payment exceeds the remaining balance of '||v_remaining::text; end if;
+ if round(p_amount,2)>v_remaining then raise exception 'Payment exceeds the remaining balance of %', v_remaining; end if;
  insert into public.property_tax_payments(obligation_id,amount_received,payment_reference,submitted_by)
  values(p_obligation_id,round(p_amount,2),nullif(trim(coalesce(p_payment_reference,'')),''),auth.uid())
  returning id into v_id;
