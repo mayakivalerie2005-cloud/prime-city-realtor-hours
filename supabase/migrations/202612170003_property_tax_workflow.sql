@@ -14,12 +14,11 @@ alter table public.profiles add constraint profiles_staff_role_check
 
 create or replace function public.current_staff_role()
 returns text language sql stable security definer set search_path = public
-as $$
-  select coalesce(p.staff_role, case when p.role = 'agent' then a.rank else null end)
+as $
+  select p.staff_role
   from public.profiles p
-  left join public.agents a on a.id = p.agent_id
   where p.user_id = auth.uid()
-$$;
+$;
 
 create table if not exists public.properties (
   id uuid primary key default gen_random_uuid(),
