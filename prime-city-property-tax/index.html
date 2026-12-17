@@ -208,7 +208,7 @@ async function sendAgreementToBuyer(formId,fileId,action){
   if(action==='send'){fd.append('property_id',$('sendAgreementProperty').value);fd.append('channel_id',$('agreementChannelId').value.trim());fd.append('document_name','Purchase Agreement - '+(properties.find(p=>p.id===$('sendAgreementProperty').value)?.property_ref||'PRIME CITY'));}
   else fd.append('delivery_id',$('agreementDeliveryId').value.trim());
   const response=await fetch(SUPABASE_URL+'/functions/v1/prime-city-agreement-delivery',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_ANON_KEY},body:fd});
-  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||'Could not deliver the agreement.');
+  const result=await response.json();if(!response.ok||!result.success){const detail=result.diagnostic?'\nDiagnostic: '+JSON.stringify(result.diagnostic):'';throw new Error((result.error||'Could not deliver the agreement.')+detail);}
   if(action==='send'){
    $('agreementDeliveryId').value=result.delivery.id;
    msg('sendAgreementMsg','Agreement sent to the buyer’s ticket. Status: AWAITING SIGNATURE. Delivery ID: '+result.delivery.id);
