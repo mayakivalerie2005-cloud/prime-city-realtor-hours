@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.homeowner-tax-balance]
 verify_jwt = false
+
+[functions.prime-city-post-staff-embed]
+verify_jwt = true
