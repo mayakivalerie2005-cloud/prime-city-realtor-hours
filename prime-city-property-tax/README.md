@@ -55,6 +55,21 @@ Homeowner notifications are sent through Discord DM using the owner's linked Dis
 
 The current payroll README describes 15%, while the dashboard and payroll script calculate 5%; these must be reconciled separately and must not be changed as part of the property-tax work. The current dashboard also references agent fields and profile fields that are not present in the checked-in `schema.sql` (including rank/deleted_at/login_email). Resolve those existing schema mismatches before extending agent creation or staff-role provisioning.
 
-## Deployment status
+## Database setup and daily tax cycle
 
-This directory is an implementation scaffold. Do not run the migration in production until it has been reviewed against the live Supabase schema and tested in a staging project. Keep Supabase service-role credentials out of browser code and Git history.
+Apply the migrations in filename order after reviewing them against the live Supabase schema:
+
+1. `202612170003_property_tax_workflow.sql`
+2. `202612170004_property_staff_roles.sql`
+3. `202612170005_require_explicit_property_role.sql`
+4. `202612170006_property_tax_cycles_and_payment_safety.sql`
+
+The daily GitHub Actions workflow `.github/workflows/property-tax-cycle.yml` calls the secured `generate_property_tax_cycles` RPC at **01:15 WAT**. It creates weekly obligations for active properties, keeps each obligation at 3% of original purchase price, and marks unpaid due obligations overdue. To enable it, add the Supabase **service-role key** as a GitHub Actions repository secret named `SUPABASE_SERVICE_ROLE_KEY`. Never put this key in the HTML, a public repository file, or a client-side environment variable. Run the workflow manually once after the migrations and secret are configured to test it.
+
+The payment workflow also prevents submitted approved/pending amounts from exceeding the remaining balance, and keeps an obligation in payment-pending status while another payment is awaiting review.
+
+## Deployment status and remaining work
+
+The portal and automation workflow are committed, but they are **not live until the database migrations are applied, the GitHub secret is configured, and the portal is published through GitHub Pages**. The portal has not yet been tested against the live Supabase project.
+
+Discord DM reminders, Tickety property-ticket linking, appointment management, and notification retry handling are still outstanding. Keep Supabase service-role credentials out of browser code and Git history.
