@@ -1,2 +1,5 @@
 [functions.tickety-events]
 verify_jwt = false
+
+[functions.homeowner-tax-balance]
+verify_jwt = false
