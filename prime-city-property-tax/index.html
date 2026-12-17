@@ -68,7 +68,7 @@ async function load(){
 }
 function render(){
  $('countProperties').textContent=properties.length;$('countPending').textContent=properties.filter(x=>x.status==='pending').length;$('countDue').textContent=obligations.filter(x=>['due','overdue'].includes(x.status)).length;
- const canApprove=['Head of Real Estate','Senior Estate Agent'].includes(staffRole);
+ const canApprove=profile?.role==='admin'||['Head of Real Estate','Senior Estate Agent'].includes(staffRole);
  const isAdmin=profile?.role==='admin';
  $('staffRoleTab').classList.toggle('hidden',!isAdmin);
  if(isAdmin){
