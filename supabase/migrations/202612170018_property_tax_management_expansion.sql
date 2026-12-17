@@ -86,8 +86,9 @@ drop policy if exists "staff submit tax disputes" on public.property_tax_dispute
 create policy "staff submit tax disputes" on public.property_tax_disputes for insert to authenticated
 with check(public.current_user_role() in ('admin','agent') and submitted_by=auth.uid());
 drop policy if exists "management read waivers" on public.property_tax_waivers;
-create policy "management read waivers" on public.property_tax_waivers for select to authenticated
-using(public.current_user_role()='admin' or public.current_staff_role() in ('Head of Real Estate','Senior Estate Agent'));
+drop policy if exists "staff read waivers" on public.property_tax_waivers;
+create policy "staff read waivers" on public.property_tax_waivers for select to authenticated
+using(public.current_user_role() in ('admin','agent'));
 
 -- Partial payment submissions: payment amounts may be less than the outstanding balance,
 -- but may never exceed it. The 2-day cutoff remains in force for non-admin staff.
