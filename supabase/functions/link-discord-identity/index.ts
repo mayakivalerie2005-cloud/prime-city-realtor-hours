@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     }
 
     const user = userData.user;
-    const discordIdentity = (user.identities ?? []).find(
+    let discordIdentity = (user.identities ?? []).find(
       (identity) => identity.provider === "discord",
     );
 
@@ -63,6 +63,20 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    // Read identities from the Auth Admin API as a fallback. The user ID
+    // comes only from the access token verified above.
+    if (!discordIdentity?.provider_id) {
+      const { data: adminUserData, error: adminUserError } =
+        await adminClient.auth.admin.getUserById(user.id);
+      if (adminUserError) {
+        console.error("Auth identity lookup failed:", adminUserError.message);
+        return respond(500, { error: "Could not verify your Discord identity." });
+      }
+      discordIdentity = (adminUserData.user?.identities ?? []).find(
+        (identity) => identity.provider === "discord",
+      );
+    }
+
     const { data: profile, error: profileError } = await adminClient
       .from("profiles")
       .select("role, agent_id")
@@ -79,7 +93,7 @@ Deno.serve(async (req) => {
 
     const { data: agent, error: agentError } = await adminClient
       .from("agents")
-      .select("id, active, deleted_at")
+      .select("id, active, deleted_at, discord_user_id")
       .eq("id", profile.agent_id)
       .maybeSingle();
 
@@ -100,6 +114,13 @@ Deno.serve(async (req) => {
     }
     if (existing) {
       return respond(409, { error: "This Discord account is already linked to another PRIME CITY agent." });
+    }
+
+    // Agents may establish their first link, but only management can replace it.
+    if (agent.discord_user_id && agent.discord_user_id !== discordUserId) {
+      return respond(409, {
+        error: "Your agent account already has a different Discord account linked. Contact management to change it.",
+      });
     }
 
     const { error: updateError } = await adminClient
