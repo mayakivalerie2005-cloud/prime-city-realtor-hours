@@ -27,4 +27,5 @@ jobs:
             exit 1
           fi
           supabase functions deploy prime-city-agreement-delivery \
-            --project-ref ujpbjioxnrdnohzlltnt
+            --remote=ujpbjioxnrdnohzlltnt \
+            --yes
