@@ -123,6 +123,7 @@ as $$
 declare
   v record;
   v_count integer := 0;
+  v_added integer := 0;
 begin
   select pay.id as payment_id,o.id as obligation_id,o.due_date,p.id as property_id,
          p.property_ref,p.owner_discord_id,p.assigned_agent_id,pay.amount_received
@@ -150,7 +151,8 @@ begin
   from public.agents a
   where a.id=v.assigned_agent_id and a.active=true and nullif(trim(coalesce(a.discord_user_id,'')),'') is not null
   on conflict(event_key,recipient_discord_id) do nothing;
-  get diagnostics v_count = v_count + row_count;
+  get diagnostics v_added = row_count;
+  v_count := v_count + v_added;
 
   return v_count;
 end;
