@@ -231,7 +231,7 @@ window.markCommissionUnpaid=async(rowId)=>{
 };
 $('generatePayroll').onclick=async()=>{
  const button=$('generatePayroll');
- if(!await askConfirm('Refresh this week's payroll history using all confirmed SOLD sales recorded up to today? This updates the existing weekly record if one exists. Sunday automation will still refresh and finalise the full week and send the regular Discord report.',{title:'Generate weekly payroll',confirmText:'Generate payroll'}))return;
+ if(!await askConfirm('Refresh payroll for the current WAT week using all confirmed SOLD sales recorded up to today? This updates the existing weekly record if one exists. Sunday automation will still refresh and finalise the full week and send the regular Discord report.',{title:'Generate weekly payroll',confirmText:'Generate payroll'}))return;
  button.disabled=true;button.textContent='Generating…';
  try{
    const {data,error}=await db.rpc('admin_generate_current_week_payroll');
