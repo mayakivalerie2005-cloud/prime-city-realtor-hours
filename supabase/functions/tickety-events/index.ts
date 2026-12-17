@@ -79,5 +79,21 @@ Deno.serve(async (req) => {
     return json(500, { error: "Could not store event" });
   }
 
+  // A claim confirms a matching property appointment using the original claimant's Discord ID.
+  // Do not infer the claimant from ticket creator or closer fields.
+  if (eventType === "ticket.claim") {
+    const claimedBy = typeof payload.claimedBy === "string" ? payload.claimedBy : null;
+    if (ticketId && claimedBy) {
+      const { error: claimError } = await supabase.rpc("process_property_tickety_claim", {
+        p_ticket_id: ticketId,
+        p_claimed_by_discord_id: claimedBy,
+      });
+      if (claimError) {
+        console.error("Could not link Tickety claim to property appointment:", claimError.message);
+        return json(500, { error: "Event stored, but appointment claim processing failed" });
+      }
+    }
+  }
+
   return json(200, { success: true });
 });
