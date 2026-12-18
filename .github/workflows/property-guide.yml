@@ -1,0 +1,98 @@
+name: PRIME CITY - Publish Property Creation Guide
+
+on:
+  push:
+    paths:
+      - "property-creation-guide.md"
+      - ".github/workflows/property-guide.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-city-property-guide
+  cancel-in-progress: true
+
+jobs:
+  publish-guide:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Publish guide to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.PROPERTY_GUIDE_WEBHOOK_URL }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import json
+          import urllib.request
+          import urllib.error
+          from pathlib import Path
+
+          webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+          if not webhook:
+              raise SystemExit("Missing GitHub secret: PROPERTY_GUIDE_WEBHOOK_URL")
+
+          text = Path("property-creation-guide.md").read_text(encoding="utf-8").strip()
+          # Discord message content is limited to 2,000 characters.
+          # Split on paragraph boundaries so headings and tables remain readable where possible.
+          paragraphs = re.split(r"\n\s*\n", text)
+          chunks = []
+          current = ""
+
+          for paragraph in paragraphs:
+              paragraph = paragraph.strip()
+              if not paragraph:
+                  continue
+              candidate = paragraph if not current else current + "\n\n" + paragraph
+              if len(candidate) <= 1850:
+                  current = candidate
+                  continue
+
+              if current:
+                  chunks.append(current)
+                  current = ""
+
+              while len(paragraph) > 1850:
+                  # Prefer a newline or space close to the limit.
+                  cut = max(paragraph.rfind("\n", 0, 1850), paragraph.rfind(" ", 0, 1850))
+                  if cut < 500:
+                      cut = 1850
+                  chunks.append(paragraph[:cut].strip())
+                  paragraph = paragraph[cut:].strip()
+
+              current = paragraph
+
+          if current:
+              chunks.append(current)
+
+          total = len(chunks)
+          for index, chunk in enumerate(chunks, start=1):
+              prefix = f"**PRIME CITY R|E — PROPERTY CREATION & PRICING GUIDE** · Part {index}/{total}\n\n"
+              message = prefix + chunk
+              payload = json.dumps({
+                  "content": message,
+                  "allowed_mentions": {"parse": []}
+              }).encode("utf-8")
+
+              request = urllib.request.Request(
+                  webhook,
+                  data=payload,
+                  headers={"Content-Type": "application/json"},
+                  method="POST"
+              )
+
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      if response.status not in (200, 204):
+                          raise SystemExit(f"Discord returned unexpected status: {response.status}")
+              except urllib.error.HTTPError as error:
+                  details = error.read().decode("utf-8", errors="replace")
+                  raise SystemExit(f"Discord webhook failed ({error.code}): {details}")
+
+          print(f"Successfully published {total} guide message(s) to Discord.")
+          PY
