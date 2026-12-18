@@ -46,6 +46,7 @@ create policy "Applicants submit own application"
   with check (
     user_id = auth.uid()
     and status = 'pending'
+    and lower(email) = lower(coalesce(auth.jwt()->>'email',''))
     and reviewed_by is null
     and reviewed_at is null
   );
