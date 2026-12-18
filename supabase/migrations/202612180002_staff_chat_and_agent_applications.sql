@@ -72,7 +72,7 @@ declare
   v_app public.agent_applications%rowtype;
   v_agent_id uuid;
 begin
-  if auth.uid() is null or public.current_user_role() <> 'admin' then
+  if auth.uid() is null or public.current_user_role() is distinct from 'admin' then
     raise exception 'Only administrators can review agent applications.';
   end if;
   select * into v_app from public.agent_applications
@@ -82,7 +82,7 @@ begin
   end if;
 
   if p_approve then
-    if p_rank not in ('Junior Estate Agent','Estate Agent','Senior Estate Agent','Head of Real Estate') then
+    if p_rank is null or p_rank not in ('Junior Estate Agent','Estate Agent','Senior Estate Agent','Head of Real Estate') then
       raise exception 'Choose a valid staff rank.';
     end if;
     if exists(select 1 from public.profiles where user_id = v_app.user_id) then
@@ -195,7 +195,7 @@ returns uuid language plpgsql security definer set search_path=public
 as $$
 declare v_conversation_id uuid;
 begin
-  if auth.uid() is null or public.current_user_role() not in ('admin','agent') then
+  if auth.uid() is null or coalesce(public.current_user_role(),'') not in ('admin','agent') then
     raise exception 'Approved staff sign-in required.';
   end if;
   if p_other_user_id is null or p_other_user_id=auth.uid()
