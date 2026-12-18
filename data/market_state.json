@@ -12,12 +12,12 @@
     },
     "last_update_week": "2026-12-07T08:00:00",
     "previous_prices": {
-        "District 1": 5000000,
-        "District 2": 6800000,
-        "District 3": 8600000,
-        "District 4": 10400000,
-        "District 5": 12200000,
-        "District 6": 14000000
+        "District 1": 10000000,
+        "District 2": 12000000,
+        "District 3": 15000000,
+        "District 4": 19000000,
+        "District 5": 24000000,
+        "District 6": 30000000
     },
     "changes": {
         "District 1": {
@@ -52,12 +52,12 @@
         }
     },
     "current_prices": {
-        "District 1": 5000000,
-        "District 2": 6800000,
-        "District 3": 8600000,
-        "District 4": 10400000,
-        "District 5": 12200000,
-        "District 6": 14190000
+        "District 1": 10000000,
+        "District 2": 12000000,
+        "District 3": 15000000,
+        "District 4": 19000000,
+        "District 5": 24000000,
+        "District 6": 30000000
     },
     "week_key": "2026-12-14"
 }
