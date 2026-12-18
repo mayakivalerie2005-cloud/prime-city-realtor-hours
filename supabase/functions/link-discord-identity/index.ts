@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
 
     // Some Auth responses omit identities. Check the Admin API before
     // deciding that the Discord identity is missing.
-    if (!discordIdentity?.provider_id) {
+    if (!discordIdentity) {
       const { data: adminUserData, error: adminUserError } =
         await adminClient.auth.admin.getUserById(user.id);
       if (adminUserError) {
@@ -66,13 +66,24 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (!discordIdentity?.provider_id) {
+    // Supabase JS AuthIdentity objects expose the provider account ID inside
+    // identity_data. The database column provider_id is not a top-level
+    // property on the AuthIdentity object.
+    const discordUserId = String(
+      discordIdentity?.identity_data?.provider_id ??
+      discordIdentity?.identity_data?.sub ??
+      "",
+    );
+
+    if (!discordUserId) {
+      console.error("Discord identity was returned without provider_id/sub in identity_data.", {
+        authUserId: user.id,
+        identityProviders: (user.identities ?? []).map((identity) => identity.provider),
+      });
       return respond(409, {
-        error: "No linked Discord identity was found on this payroll account. Please retry Discord authorisation, then contact management if it continues.",
+        error: "Your Discord identity was found, but Supabase did not return its Discord account ID. Please contact management.",
       });
     }
-
-    const discordUserId = String(discordIdentity.provider_id);
     if (!/^[0-9]{17,20}$/.test(discordUserId)) {
       console.error("Discord identity returned an unexpected provider ID format.");
       return respond(422, { error: "Discord returned an invalid account identifier." });
