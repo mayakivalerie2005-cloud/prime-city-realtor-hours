@@ -1,3 +1,22 @@
+-- Ensure waiver retraction fields and staff-name lookup exist even on older installations.
+alter table public.property_tax_waivers
+  add column if not exists retracted_at timestamptz,
+  add column if not exists retracted_by uuid references auth.users(id),
+  add column if not exists retraction_reason text;
+
+create or replace function public.get_property_audit_actor_names(p_user_ids uuid[])
+returns table(user_id uuid, display_name text)
+language sql stable security definer set search_path=public as $$
+ select p.user_id,
+        coalesce(nullif(trim(a.name),''),case when p.role='admin' then 'Administrator' else 'Staff member' end)
+ from public.profiles p
+ left join public.agents a on a.id=p.agent_id
+ where p.user_id=any(coalesce(p_user_ids,'{}'::uuid[]))
+   and public.current_user_role() in ('admin','agent');
+$$;
+revoke all on function public.get_property_audit_actor_names(uuid[]) from public,anon;
+grant execute on function public.get_property_audit_actor_names(uuid[]) to authenticated;
+
 -- PRIME CITY: all tax waivers require Administrator approval.
 create table if not exists public.property_tax_waiver_requests (
   id uuid primary key default gen_random_uuid(),
