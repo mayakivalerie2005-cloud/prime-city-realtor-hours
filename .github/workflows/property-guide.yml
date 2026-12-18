@@ -21,7 +21,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Publish guide to Discord
+      - name: Publish formatted embeds to Discord
         env:
           WEBHOOK_URL: ${{ secrets.PROPERTY_GUIDE_WEBHOOK_URL }}
         run: |
@@ -30,65 +30,85 @@ jobs:
           const https = require('https');
 
           const webhook = process.env.WEBHOOK_URL;
-
-          if (!webhook) {
-            throw new Error('PROPERTY_GUIDE_WEBHOOK_URL is missing.');
-          }
+          if (!webhook) throw new Error('PROPERTY_GUIDE_WEBHOOK_URL is missing.');
 
           const guide = fs.readFileSync('property-creation-guide.md', 'utf8').trim();
 
-          // Keep each Discord message comfortably below the 2,000-character limit.
-          function splitIntoChunks(text, limit = 1750) {
-            const paragraphs = text.split(/\\n\\s*\\n/);
-            const chunks = [];
-            let current = '';
+          function tableToBullets(block) {
+            const lines = block.trim().split(/\\r?\\n/);
+            if (lines.length < 2 || !lines[0].includes('|')) return block;
 
-            for (const raw of paragraphs) {
-              let paragraph = raw.trim();
-              if (!paragraph) continue;
+            const cells = line => line.split('|').map(x => x.trim()).filter(Boolean);
+            const headers = cells(lines[0]);
+            const rows = lines.slice(2).filter(x => x.includes('|'));
 
-              while (paragraph.length > limit) {
-                if (current) {
-                  chunks.push(current);
-                  current = '';
-                }
-
-                let cut = Math.max(
-                  paragraph.lastIndexOf('\\n', limit),
-                  paragraph.lastIndexOf(' ', limit)
-                );
-
-                if (cut < 400) cut = limit;
-
-                chunks.push(paragraph.slice(0, cut).trim());
-                paragraph = paragraph.slice(cut).trim();
-              }
-
-              const candidate = current
-                ? current + '\\n\\n' + paragraph
-                : paragraph;
-
-              if (candidate.length <= limit) {
-                current = candidate;
-              } else {
-                if (current) chunks.push(current);
-                current = paragraph;
-              }
-            }
-
-            if (current) chunks.push(current);
-            return chunks;
+            return rows.map(row => {
+              const values = cells(row);
+              return '• ' + values.map((value, i) =>
+                '**' + (headers[i] || 'Item') + ':** ' + value
+              ).join('  |  ');
+            }).join('\\n');
           }
 
-          function send(url, method, body) {
+          function formatMarkdown(text) {
+            return text
+              .replace(/^\\|.*\\|$/gm, (line, offset, whole) => line)
+              .replace(/(^\\|.*\\|\\n\\|[\\s:|-]+\\|\\n(?:\\|.*\\|\\n?)*)/gm, tableToBullets)
+              .replace(/^###?\\s+/gm, '**')
+              .replace(/^\\*\\*(.+)\\*\\*$/gm, '**$1**')
+              .replace(/^---+$/gm, '')
+              .trim();
+          }
+
+          function makeEmbeds(markdown) {
+            const sections = markdown
+              .split(/(?=^##?\\s)/m)
+              .map(s => s.trim())
+              .filter(Boolean);
+
+            const embeds = [];
+            for (const section of sections) {
+              const lines = section.split(/\\r?\\n/);
+              let title = lines[0].replace(/^#+\\s*/, '').replace(/\\*\\*/g, '').trim();
+              let body = lines.slice(1).join('\\n').trim();
+              body = formatMarkdown(body);
+
+              if (!body) body = ' ';
+
+              // Discord embed descriptions are limited to 4,096 characters.
+              while (body.length > 3900) {
+                let cut = body.lastIndexOf('\\n', 3900);
+                if (cut < 1500) cut = 3900;
+                embeds.push({
+                  title: title.slice(0, 256),
+                  description: body.slice(0, cut).trim(),
+                  color: 0xE91E8C
+                });
+                body = body.slice(cut).trim();
+                title = title + ' (continued)';
+              }
+
+              embeds.push({
+                title: title.slice(0, 256),
+                description: body.slice(0, 4096),
+                color: 0xE91E8C
+              });
+            }
+
+            return embeds.map((embed, index) => ({
+              ...embed,
+              footer: { text: 'PRIME CITY REAL ESTATE | INTERNAL STAFF GUIDE' }
+            }));
+          }
+
+          function send(url, body) {
             return new Promise((resolve, reject) => {
               const u = new URL(url);
               const data = JSON.stringify(body);
-
               const req = https.request({
                 hostname: u.hostname,
                 path: u.pathname + u.search,
-                method,
+                method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
                   'Content-Length': Buffer.byteLength(data),
@@ -96,21 +116,15 @@ jobs:
                 }
               }, res => {
                 let response = '';
-
                 res.on('data', chunk => response += chunk);
-
                 res.on('end', () => {
                   if (res.statusCode < 200 || res.statusCode >= 300) {
-                    reject(new Error(
-                      `Discord HTTP ${res.statusCode}: ${response || 'No response body'}`
-                    ));
+                    reject(new Error(`Discord HTTP ${res.statusCode}: ${response || 'No response body'}`));
                     return;
                   }
-
-                  resolve(response ? JSON.parse(response) : {});
+                  resolve(response);
                 });
               });
-
               req.on('error', reject);
               req.setTimeout(30000, () => req.destroy(new Error('Discord request timed out.')));
               req.write(data);
@@ -119,25 +133,22 @@ jobs:
           }
 
           async function main() {
-            const chunks = splitIntoChunks(guide);
+            const embeds = makeEmbeds(guide);
             const base = new URL(webhook);
-
-            // wait=true asks Discord to return the created message response.
             base.searchParams.set('wait', 'true');
 
-            for (let i = 0; i < chunks.length; i++) {
-              const message = {
-                content:
-                  `**PRIME CITY R|E — PROPERTY CREATION & PRICING GUIDE** · Part ${i + 1}/${chunks.length}\\n\\n` +
-                  chunks[i],
+            // Discord allows up to 10 embeds per webhook message.
+            for (let i = 0; i < embeds.length; i += 10) {
+              const batch = embeds.slice(i, i + 10);
+              await send(base.toString(), {
+                content: i === 0 ? '**PRIME CITY R|E — PROPERTY CREATION & PRICING GUIDE**' : null,
+                embeds: batch,
                 allowed_mentions: { parse: [] }
-              };
-
-              await send(base.toString(), 'POST', message);
-              console.log(`Published guide part ${i + 1}/${chunks.length}.`);
+              });
+              console.log(`Published embed batch ${Math.floor(i / 10) + 1}.`);
             }
 
-            console.log(`Successfully published all ${chunks.length} guide message(s).`);
+            console.log(`Successfully published ${embeds.length} formatted guide embeds.`);
           }
 
           main().catch(error => {
