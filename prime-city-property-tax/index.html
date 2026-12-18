@@ -193,6 +193,7 @@ function render(){
  $('welcomeSubtitle').textContent=isAdminUser?'You have administrator access to the PRIME CITY property and tax portal.':'Here is your property and tax workspace.';
  $('welcomeRole').textContent=isAdminUser?'ADMINISTRATOR':(staffRole||currentAgent?.rank||'STAFF');
  $('welcomeRole').className='role-chip '+(isAdminUser?'admin':'staff');
+ $('switchPropertyDashboard').classList.toggle('hidden',!(profile?.role==='admin'&&profile?.agent_id));
  $('countProperties').textContent=properties.length;$('countPending').textContent=properties.filter(x=>x.status==='pending').length;$('countDue').textContent=obligations.filter(x=>['due','overdue'].includes(x.status)).length;
  const canApprove=isAdminUser||['Head of Real Estate','Senior Estate Agent'].includes(staffRole);
  const isAdmin=isAdminWorkspace;
