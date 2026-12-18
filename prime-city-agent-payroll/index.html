@@ -370,7 +370,31 @@ window.clearDiscordId=async(id)=>{
  await load(); toast('Discord link removed and audit history recorded.');
 };
 window.startDiscordLink=async()=>{try{showMessage('discordLinkMsg','Opening Discord authorisation…');sessionStorage.setItem('primeCityDiscordLinkPending','1');const {data,error}=await db.auth.linkIdentity({provider:'discord',options:{redirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');window.location.assign(data.url);}catch(err){sessionStorage.removeItem('primeCityDiscordLinkPending');showMessage('discordLinkMsg',err.message||'Could not start Discord linking.',true);}};
-async function completeDiscordLinkIfPending(){sessionStorage.removeItem('primeCityDiscordLinkPending');const {data,error}=await db.functions.invoke('link-discord-identity',{body:{}});if(error||!data?.success){showMessage('discordLinkMsg',data?.error||error?.message||'Discord linking could not be completed.',true);return;}showMessage('discordLinkMsg','Discord account linked successfully.');}
+async function completeDiscordLinkIfPending(){
+ sessionStorage.removeItem('primeCityDiscordLinkPending');
+ const {data,error}=await db.functions.invoke('link-discord-identity',{body:{}});
+ if(error||!data?.success){
+  let detail=data?.error||'';
+  if(!detail&&error?.context){
+   try{
+    const response=error.context;
+    const payload=typeof response.clone==='function'?await response.clone().json():null;
+    detail=payload?.error||payload?.message||'';
+   }catch(_){}
+   if(!detail){
+    try{
+     const response=error.context;
+     detail=typeof response.clone==='function'?await response.clone().text():'';
+    }catch(_){}
+   }
+  }
+  const message=detail||error?.message||'Discord linking could not be completed.';
+  showMessage('discordLinkMsg','Discord linking failed: '+message,true);
+  console.error('PRIME CITY Discord linking error:',{message,details:error?.details,hint:error?.hint,code:error?.code});
+  return;
+ }
+ showMessage('discordLinkMsg','Discord account linked successfully.');
+}
 $('linkDiscord').onclick=window.startDiscordLink;
 window.updateAgentRank=async(id,rank)=>{if(!RANKS.includes(rank)){toast('Please choose a valid rank.','error');await load();return;}const agent=agents.find(a=>a.id===id);if(!await askConfirm(`Change ${agent?.name||'this agent'} to ${rank}? Their daily sold-property limit will become ${RANK_LIMITS[rank]}.`)){await load();return;}const {error}=await db.from('agents').update({rank}).eq('id',id);if(error){toast(error.message,'error');await load();return;}await load();};
 window.resetAgentPassword=async(id,name)=>{const password=await askInput(`Set a new password for ${name}. Use at least 12 characters:`, '', {title:'Reset agent password',placeholder:'New password (12+ characters)',confirmText:'Continue'});if(password===null)return;if(password.length<12){toast('Password must be at least 12 characters.','error');return;}if(!await askConfirm(`Reset ${name}'s password now? The employee will need the new password to sign in.`))return;try{const {data,error}=await db.functions.invoke('admin-reset-agent-password',{body:{agent_id:id,password}});if(error||!data?.success)throw new Error(data?.error||error?.message||'Password reset failed.');toast(`Password reset successfully for ${name}. Share the new password with them securely.`);}catch(err){toast(err.message||'Password reset failed.','error');}};
