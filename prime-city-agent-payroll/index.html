@@ -133,7 +133,7 @@ async function load(){
     let application=await db.from('agent_applications').select('id,status,review_note').eq('user_id',user.id).maybeSingle();
     if(application.error)throw application.error;
     if(!application.data && meta.full_name && meta.contact){
-      const {error}=await db.from('agent_applications').insert({user_id:user.id,full_name:String(meta.full_name).trim(),contact:String(meta.contact).trim(),email:user.email||''});
+      const {error}=await db.from('agent_applications').upsert({user_id:user.id,full_name:String(meta.full_name).trim(),contact:String(meta.contact).trim(),email:user.email||''},{onConflict:'user_id',ignoreDuplicates:true});
       if(error && error.code!=='23505')throw error;
       application=await db.from('agent_applications').select('id,status,review_note').eq('user_id',user.id).maybeSingle();
     }
@@ -318,7 +318,7 @@ $('signupForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySele
  const full_name=$('signupName').value.trim(),contact=$('signupContact').value.trim(),email=$('signupEmail').value.trim(),password=$('signupPassword').value;
  if(!contact)throw new Error('Contact information is required.');
  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,contact}}});if(error)throw error;
- if(data.session){const {error:appError}=await db.from('agent_applications').insert({user_id:data.user.id,full_name,contact,email});if(appError)throw appError;await db.auth.signOut();showMessage('loginMsg','Application submitted successfully. Management must approve your account before you can access the portal.');}
+ if(data.session){const {error:appError}=await db.from('agent_applications').upsert({user_id:data.user.id,full_name,contact,email},{onConflict:'user_id',ignoreDuplicates:true});if(appError)throw appError;showMessage('loginMsg','Application submitted successfully. Management must approve your account before you can access the portal.');}
  else showMessage('loginMsg','Account created. Check your email to verify the address, then sign in once to submit your application. Management approval is required before portal access.');
  e.target.reset();e.target.classList.add('hidden');
  }catch(err){showMessage('loginMsg',err.message||'Could not submit application.',true);}finally{b.disabled=false;}};
