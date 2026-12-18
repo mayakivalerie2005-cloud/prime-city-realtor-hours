@@ -156,6 +156,12 @@ async function load(){
   }
 
   myProfile = profile;
+
+  // Complete a pending Discord OAuth link before the admin dashboard chooser
+  // can return early. OAuth redirects reset dashboardMode to "choose".
+  if (sessionStorage.getItem('primeCityDiscordLinkPending') === '1') {
+    await completeDiscordLinkIfPending();
+  }
   const welcomeName = profile.role === 'admin' ? 'Administrator' : (profile.agent_id ? (await db.from('agents').select('name').eq('id',profile.agent_id).single()).data?.name || 'Team member' : 'Team member');
   $('welcomeTitle').textContent = profile.role === 'admin' ? 'Welcome, Administrator' : 'Welcome, ' + welcomeName;
   $('welcomeSubtitle').textContent = profile.role === 'admin' ? 'You have full access to PRIME CITY payroll management.' : 'Here is your staff workspace and current position.';
@@ -233,7 +239,6 @@ async function load(){
     sales = s.data;
     payroll = p.data; promotionAssessments=assessmentRows.data||[];
     $('discordLinkNotice').textContent = a.data.discord_user_id ? 'Discord account linked · ' + a.data.discord_user_id : 'Discord account: not linked';
-    if (sessionStorage.getItem('primeCityDiscordLinkPending') === '1') await completeDiscordLinkIfPending();
 
     $('adminTabs').classList.add('hidden');
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.add('hidden'));
