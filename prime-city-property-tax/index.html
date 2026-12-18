@@ -48,8 +48,8 @@ const SUPABASE_ANON_KEY='sb_publishable_UyPtDgwhBi4JjKtvyrF4lQ_V6I21Hu9';
 if(!window.supabase?.createClient){document.getElementById('loginMsg').textContent='The secure sign-in service could not load. Please refresh the page or try another network.';throw new Error('Supabase client library failed to load from both CDNs.');}
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 window.db=db;
-$('login').onclick=async()=>{const button=$('login');button.disabled=true;msg('loginMsg','Signing in…');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(!data?.session)msg('loginMsg','Sign-in completed but no session was returned.',true);}catch(error){msg('loginMsg',error?.message||'Sign-in failed. Please try again.',true);}finally{button.disabled=false;}};
-$('logout').onclick=()=>db.auth.signOut();
+document.getElementById('login').onclick=async()=>{const button=$('login');button.disabled=true;msg('loginMsg','Signing in…');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(!data?.session)msg('loginMsg','Sign-in completed but no session was returned.',true);}catch(error){msg('loginMsg',error?.message||'Sign-in failed. Please try again.',true);}finally{button.disabled=false;}};
+document.getElementById('logout').onclick=()=>db.auth.signOut();
 db.auth.onAuthStateChange((_event,session)=>{const yes=!!session;$('loginView').classList.toggle('hidden',yes);$('app').classList.toggle('hidden',!yes);$('logout').classList.toggle('hidden',!yes);if(yes)load().catch(e=>pcAlert(e.message))});
 
 let profile=null,staffRole=null,properties=[],interiorChanges=[],obligations=[],payments=[],appointments=[],staffProfiles=[],staffAgents=[],documents=[],notes=[],disputes=[],waivers=[],transferRequests=[],documentDeleteRequests=[];
