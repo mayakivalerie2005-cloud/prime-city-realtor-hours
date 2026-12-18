@@ -1,0 +1,295 @@
+name: PRIME CITY - Publish Staff Guide
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-city-staff-guide
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish Staff Guide to Discord
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish guide in organised Discord messages
+        env:
+          WEBHOOK_URL: ${{ secrets.STAFF_GUIDE_WEBHOOK_URL }}
+        run: |
+          node <<'NODE'
+          const https = require('https');
+
+          const webhook = process.env.WEBHOOK_URL;
+          if (!webhook) {
+            throw new Error('STAFF_GUIDE_WEBHOOK_URL is missing from GitHub Actions secrets.');
+          }
+
+          const sections = [
+            {
+              title: '🏙️ PRIME CITY REAL ESTATE | STAFF GUIDE',
+              description: `**WELCOME TO PRIME CITY R|E**
+
+              This is the official staff guide. Every team member is expected to understand and follow the procedures, standards and policies below.
+
+              **OUR PURPOSE**
+              PRIME CITY Real Estate provides an organised property service to clients. Staff must represent the company professionally, communicate clearly and keep property and sales records accurate.
+
+              **IMPORTANT**
+              • Follow official instructions from management.
+              • Use the designated Discord channels and company portals.
+              • Never promise a client an approval, price or outcome that management has not confirmed.
+              • If unsure, pause and ask management rather than guessing.
+
+              ━━━━━━━━━━━━━━━━━━━━
+
+              **👥 STAFF STRUCTURE & RESPONSIBILITIES**
+
+              **Administrator**
+              Oversees company administration, systems, permissions, records and final administrative decisions.
+
+              **Head of Real Estate**
+              Oversees real-estate operations, staff performance, sales processes and management decisions.
+
+              **Senior Estate Agent**
+              Handles property sales, supports and guides other agents, maintains high service standards and may assist management with operational matters.
+
+              **Estate Agent**
+              Handles client enquiries, property viewings, sales submissions and accurate follow-up.
+
+              **Junior Estate Agent**
+              Learns company procedures while assisting clients, arranging viewings and handling sales within the assigned daily limit.
+
+              **Property Manager**
+              Supports property records, ownership matters, inspections and property-related administration as assigned by management.
+
+              Management may assign additional duties when required.`
+            },
+            {
+              title: '📊 SALES LIMITS, COMMISSION & PAYROLL',
+              description: `**DAILY SALES LIMITS**
+
+              The current default limits are:
+              • Junior Estate Agent: **2 confirmed sales per day**
+              • Estate Agent: **3 confirmed sales per day**
+              • Senior Estate Agent: **4 confirmed sales per day**
+              • Head of Real Estate: **No daily cap**
+
+              These limits can be changed by an Administrator through the Payroll Portal. The live portal limit always takes priority over an old screenshot or guide. Limits reset at midnight WAT.
+
+              Only confirmed SOLD properties count towards the daily limit. Pending submissions do not count as confirmed sales.
+
+              **💰 COMMISSION**
+              • Standard agent commission is **5%** of the confirmed sale amount.
+              • Commission is calculated from approved, confirmed SOLD records.
+              • Pending, rejected or unconfirmed sales are not included in commission.
+              • Do not calculate or promise a payout using an unapproved sale.
+
+              **💳 WEEKLY PAYROLL**
+              • Payroll is processed weekly.
+              • The scheduled payroll report is Sunday at **8:00 PM WAT**.
+              • Check the Payroll Portal for your sales, commission and payment history.
+              • Contact management if a sale or payment record appears incorrect.
+              • A portal figure is subject to the approval and payment status shown there.
+
+              **KEEP YOUR RECORDS ACCURATE**
+              Submit sales promptly and ensure the property, sale amount and relevant client details are correct. Never submit a sale on behalf of another agent without authorisation.`
+            },
+            {
+              title: '🏆 PROMOTIONS & PERFORMANCE',
+              description: `**PROMOTION ASSESSMENTS**
+
+              Promotion eligibility is assessed using confirmed sales activity:
+              
+              **Junior Estate Agent → Estate Agent**
+              • At least **2 confirmed sales in 7 days**.
+              • At least **8 confirmed sales in 30 days**.
+
+              **Estate Agent → Senior Estate Agent**
+              • At least **3 confirmed sales in 7 days**.
+              • At least **12 confirmed sales in 30 days**.
+
+              Meeting the sales targets makes an agent eligible for review; it does **not** guarantee promotion. Management may also consider conduct, reliability, client service, teamwork and suitability for the position.
+
+              **Head of Real Estate**
+              This is a management appointment and is not an automatic sales-based promotion.
+
+              **PROFESSIONAL EXPECTATIONS**
+              • Be respectful to clients and colleagues.
+              • Respond to enquiries within a reasonable time.
+              • Be honest about availability, prices, property details and progress.
+              • Do not pressure clients or misrepresent a property.
+              • Follow management instructions and escalate disputes appropriately.
+              • Do not misuse company systems, staff permissions or client information.
+
+              **INACTIVITY**
+              Staff activity may be reviewed after **14 days of inactivity**. If you expect to be unavailable, notify management. The company notice period is **3 days**, in line with the staff policy.`
+            },
+            {
+              title: '🏠 PROPERTY SALES & CLIENT PROCEDURE',
+              description: `**STANDARD PROPERTY PURCHASE PROCESS**
+
+              **1. Receive the enquiry**
+              • Direct the client to the property request/ticket process.
+              • Collect the required information, including pictures or references where applicable, postcode, district, IC name, IC number and preferred interior choice.
+              • Keep communication inside the appropriate company channels.
+
+              **2. Arrange the IC appointment**
+              • Arrange the client's in-character meeting at the PRIME CITY R|E office.
+              • Confirm the appointment details and what the client needs to bring.
+
+              **3. Proof of funds and consultation**
+              • Follow the company's proof-of-funds process.
+              • Discuss the client's requirements and interior choice.
+              • Do not confirm a property reservation or final price without the required checks.
+
+              **4. Property viewing**
+              • Arrange the site visit and accompany the client as required.
+              • Confirm that the property and details match the approved listing.
+              • Raise any discrepancy with management.
+
+              **5. Approval and closing**
+              • Obtain any required management approval.
+              • Arrange the final payment appointment and agreement.
+              • Ensure payment and ownership details are recorded through the official process.
+              • Do not independently promise ownership transfer before the process is complete.
+
+              **CLIENT SERVICE**
+              Keep clients informed if an appointment changes or approval is delayed. Be courteous, patient and clear. Never invent availability or make unauthorised discounts or commitments.
+
+              **TICKETS**
+              Use the correct ticket category and keep the ticket updated. Include the information management needs to review the request. Follow the ticket instructions; inactive tickets may be closed after the stated 30-minute inactivity period where that rule applies.`
+            },
+            {
+              title: '📋 PROPERTY RULES, TAX & COMPANY CHANNELS',
+              description: `**PROPERTY RULES**
+
+              • **NO BUILDING OUTSIDE THE HOUSE.**
+              • Furnishings, structures or other items must not be placed outside the property's boundaries.
+              • Follow the property's approved limits and any inspection instructions.
+              • Do not alter or represent property features as approved unless management has confirmed them.
+
+              **PROPERTY TAX**
+              • Property owners are responsible for applicable property tax.
+              • The current published tax rate is **3% of the original purchase price per week**.
+              • Use the Property & Tax Portal to review property records, obligations and payment history.
+              • A submitted tax payment is **not official until approved by management**.
+              • Do not tell an owner that a payment is complete while it is still pending review.
+              • Refer tax questions, disputes or corrections to authorised management.
+
+              **COMPANY PORTALS**
+
+              **Payroll Portal**
+              Use it to review sales, commission, daily allowance, promotion information and payroll history.
+
+              **Property & Tax Portal**
+              Use it for property and ownership records, tax obligations, payment submissions and related property administration.
+
+              Keep your account secure. Do not share passwords, access links or private staff/client information.
+
+              **DISCORD CHANNELS**
+              • **Business Hours:** Check the official schedule and current opening status.
+              • **Staff Guide / Policies:** Read company procedures and updates.
+              • **Agent Chat:** Team communication and coordination.
+              • **Property Enquiries / Tickets:** Client requests and purchase enquiries.
+              • **Sales Reports:** Submit or review sales as instructed.
+              • **Payroll:** Payroll announcements and payment updates.
+
+              Always use the correct channel. Official schedules and portal records take priority over outdated messages or screenshots.`
+            },
+            {
+              title: '⚠️ ACCOUNTABILITY & FINAL REMINDERS',
+              description: `**POLICY BREACHES**
+
+              Failure to follow company rules may result in a management review. Depending on the circumstances, management may provide guidance, require corrective action or take further action under company policy.
+
+              Report serious client complaints, suspected errors, unauthorised promises, payment issues or misconduct to management. Do not argue with clients or attempt to conceal a mistake.
+
+              **WHO TO CONTACT**
+              • Sales, client or viewing issue: your Senior Estate Agent or Head of Real Estate.
+              • Property, ownership or tax issue: Property Manager or authorised management.
+              • Payroll, account access or portal issue: Administrator.
+              • Urgent company matter: Head of Real Estate or Administrator.
+
+              **STAFF CHECKLIST**
+              ✓ Know your current rank and daily sales limit.
+              ✓ Read the official business hours and policy announcements.
+              ✓ Use the correct ticket and portal for each task.
+              ✓ Keep sales and property records accurate.
+              ✓ Treat clients and colleagues professionally.
+              ✓ Obtain approval before making commitments that require management authority.
+              ✓ Ask management when a rule or process is unclear.
+
+              ━━━━━━━━━━━━━━━━━━━━
+
+              **ACKNOWLEDGEMENT**
+
+              By continuing as a member of PRIME CITY Real Estate staff, you are expected to read, understand and follow this guide and all official company policies and management instructions.
+
+              **PRIME CITY R|E**
+              Professional service. Accurate records. Accountable staff.
+
+              *All times referenced in this guide use West African Time (WAT). Current portal settings and official management announcements take priority if a rule is updated.*`
+            }
+          ];
+
+          function send(payload) {
+            return new Promise((resolve, reject) => {
+              const target = new URL(webhook);
+              target.searchParams.set('wait', 'true');
+              const body = JSON.stringify(payload);
+              const req = https.request({
+                hostname: target.hostname,
+                path: target.pathname + target.search,
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Content-Length': Buffer.byteLength(body),
+                  'User-Agent': 'PRIME-CITY-Staff-Guide'
+                }
+              }, res => {
+                let response = '';
+                res.on('data', chunk => response += chunk);
+                res.on('end', () => {
+                  if (res.statusCode < 200 || res.statusCode >= 300) {
+                    reject(new Error(`Discord HTTP ${res.statusCode}: ${response}`));
+                    return;
+                  }
+                  resolve(response);
+                });
+              });
+              req.on('error', reject);
+              req.write(body);
+              req.end();
+            });
+          }
+
+          async function main() {
+            for (let i = 0; i < sections.length; i++) {
+              const section = sections[i];
+              if (section.description.length > 4096) {
+                throw new Error(`Section "${section.title}" exceeds Discord's 4096-character embed description limit (${section.description.length}).`);
+              }
+              await send({
+                username: 'PRIME CITY | STAFF GUIDE',
+                embeds: [{
+                  title: section.title,
+                  description: section.description,
+                  color: 14269269,
+                  footer: { text: `PRIME CITY R|E • STAFF HANDBOOK • PART ${i + 1}/${sections.length}` },
+                  timestamp: new Date().toISOString()
+                }]
+              });
+              console.log(`Published staff guide part ${i + 1}/${sections.length}: ${section.title}`);
+              await new Promise(resolve => setTimeout(resolve, 900));
+            }
+            console.log('Complete PRIME CITY Staff Guide published successfully.');
+          }
+
+          main().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
