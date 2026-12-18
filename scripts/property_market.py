@@ -37,8 +37,8 @@ MAX_INCREASE = 4_000_000
 # $4,000,000 fluctuation allowance (0% to 100%).
 MAX_WEEKLY_MOVEMENT_PERCENT = 100
 
-# Weekly market update: Monday at 08:00 UTC
-MARKET_UPDATE_HOUR = 8
+# Weekly market update: Monday at 08:00 WAT (07:00 UTC)
+MARKET_UPDATE_HOUR = 7
 
 REQUEST_TIMEOUT = 30
 
