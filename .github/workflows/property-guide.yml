@@ -23,76 +23,125 @@ jobs:
 
       - name: Publish guide to Discord
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.PROPERTY_GUIDE_WEBHOOK_URL }}
+          WEBHOOK_URL: ${{ secrets.PROPERTY_GUIDE_WEBHOOK_URL }}
         run: |
-          python - <<'PY'
-          import os
-          import re
-          import json
-          import urllib.request
-          import urllib.error
-          from pathlib import Path
+          node <<'NODE'
+          const fs = require('fs');
+          const https = require('https');
 
-          webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
-          if not webhook:
-              raise SystemExit("Missing GitHub secret: PROPERTY_GUIDE_WEBHOOK_URL")
+          const webhook = process.env.WEBHOOK_URL;
 
-          text = Path("property-creation-guide.md").read_text(encoding="utf-8").strip()
-          # Discord message content is limited to 2,000 characters.
-          # Split on paragraph boundaries so headings and tables remain readable where possible.
-          paragraphs = re.split(r"\n\s*\n", text)
-          chunks = []
-          current = ""
+          if (!webhook) {
+            throw new Error('PROPERTY_GUIDE_WEBHOOK_URL is missing.');
+          }
 
-          for paragraph in paragraphs:
-              paragraph = paragraph.strip()
-              if not paragraph:
-                  continue
-              candidate = paragraph if not current else current + "\n\n" + paragraph
-              if len(candidate) <= 1850:
-                  current = candidate
-                  continue
+          const guide = fs.readFileSync('property-creation-guide.md', 'utf8').trim();
 
-              if current:
-                  chunks.append(current)
-                  current = ""
+          // Keep each Discord message comfortably below the 2,000-character limit.
+          function splitIntoChunks(text, limit = 1750) {
+            const paragraphs = text.split(/\\n\\s*\\n/);
+            const chunks = [];
+            let current = '';
 
-              while len(paragraph) > 1850:
-                  # Prefer a newline or space close to the limit.
-                  cut = max(paragraph.rfind("\n", 0, 1850), paragraph.rfind(" ", 0, 1850))
-                  if cut < 500:
-                      cut = 1850
-                  chunks.append(paragraph[:cut].strip())
-                  paragraph = paragraph[cut:].strip()
+            for (const raw of paragraphs) {
+              let paragraph = raw.trim();
+              if (!paragraph) continue;
 
-              current = paragraph
+              while (paragraph.length > limit) {
+                if (current) {
+                  chunks.push(current);
+                  current = '';
+                }
 
-          if current:
-              chunks.append(current)
+                let cut = Math.max(
+                  paragraph.lastIndexOf('\\n', limit),
+                  paragraph.lastIndexOf(' ', limit)
+                );
 
-          total = len(chunks)
-          for index, chunk in enumerate(chunks, start=1):
-              prefix = f"**PRIME CITY R|E — PROPERTY CREATION & PRICING GUIDE** · Part {index}/{total}\n\n"
-              message = prefix + chunk
-              payload = json.dumps({
-                  "content": message,
-                  "allowed_mentions": {"parse": []}
-              }).encode("utf-8")
+                if (cut < 400) cut = limit;
 
-              request = urllib.request.Request(
-                  webhook,
-                  data=payload,
-                  headers={"Content-Type": "application/json"},
-                  method="POST"
-              )
+                chunks.push(paragraph.slice(0, cut).trim());
+                paragraph = paragraph.slice(cut).trim();
+              }
 
-              try:
-                  with urllib.request.urlopen(request, timeout=30) as response:
-                      if response.status not in (200, 204):
-                          raise SystemExit(f"Discord returned unexpected status: {response.status}")
-              except urllib.error.HTTPError as error:
-                  details = error.read().decode("utf-8", errors="replace")
-                  raise SystemExit(f"Discord webhook failed ({error.code}): {details}")
+              const candidate = current
+                ? current + '\\n\\n' + paragraph
+                : paragraph;
 
-          print(f"Successfully published {total} guide message(s) to Discord.")
-          PY
+              if (candidate.length <= limit) {
+                current = candidate;
+              } else {
+                if (current) chunks.push(current);
+                current = paragraph;
+              }
+            }
+
+            if (current) chunks.push(current);
+            return chunks;
+          }
+
+          function send(url, method, body) {
+            return new Promise((resolve, reject) => {
+              const u = new URL(url);
+              const data = JSON.stringify(body);
+
+              const req = https.request({
+                hostname: u.hostname,
+                path: u.pathname + u.search,
+                method,
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Content-Length': Buffer.byteLength(data),
+                  'User-Agent': 'PRIME-CITY-Property-Guide'
+                }
+              }, res => {
+                let response = '';
+
+                res.on('data', chunk => response += chunk);
+
+                res.on('end', () => {
+                  if (res.statusCode < 200 || res.statusCode >= 300) {
+                    reject(new Error(
+                      `Discord HTTP ${res.statusCode}: ${response || 'No response body'}`
+                    ));
+                    return;
+                  }
+
+                  resolve(response ? JSON.parse(response) : {});
+                });
+              });
+
+              req.on('error', reject);
+              req.setTimeout(30000, () => req.destroy(new Error('Discord request timed out.')));
+              req.write(data);
+              req.end();
+            });
+          }
+
+          async function main() {
+            const chunks = splitIntoChunks(guide);
+            const base = new URL(webhook);
+
+            // wait=true asks Discord to return the created message response.
+            base.searchParams.set('wait', 'true');
+
+            for (let i = 0; i < chunks.length; i++) {
+              const message = {
+                content:
+                  `**PRIME CITY R|E — PROPERTY CREATION & PRICING GUIDE** · Part ${i + 1}/${chunks.length}\\n\\n` +
+                  chunks[i],
+                allowed_mentions: { parse: [] }
+              };
+
+              await send(base.toString(), 'POST', message);
+              console.log(`Published guide part ${i + 1}/${chunks.length}.`);
+            }
+
+            console.log(`Successfully published all ${chunks.length} guide message(s).`);
+          }
+
+          main().catch(error => {
+            console.error(error.message);
+            process.exit(1);
+          });
+          NODE
