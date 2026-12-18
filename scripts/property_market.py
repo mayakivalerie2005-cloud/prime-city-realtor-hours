@@ -1,4 +1,3 @@
-
 import os
 import json
 import random
@@ -21,22 +20,22 @@ IMAGE_NAME = "prime-city-district-map.png"
 
 WEBHOOK = os.getenv("PROPERTY_MARKET_DISCORD_WEBHOOK_URL")
 
-# Balanced district starting prices
+# Official district starting prices
 BASE_PRICES = {
-    "District 1": 5_000_000,
-    "District 2": 6_800_000,
-    "District 3": 8_600_000,
-    "District 4": 10_400_000,
-    "District 5": 12_200_000,
-    "District 6": 14_000_000,
+    "District 1": 10_000_000,
+    "District 2": 12_000_000,
+    "District 3": 15_000_000,
+    "District 4": 19_000_000,
+    "District 5": 24_000_000,
+    "District 6": 30_000_000,
 }
 
-# Maximum increase above each district's base price
-MAX_INCREASE = 1_000_000
+# Maximum market increase above each district's base price
+MAX_INCREASE = 4_000_000
 
-# Weekly price movement settings
-MAX_WEEKLY_MOVEMENT = 200_000
-STEP = 10_000
+# Weekly movement is a random percentage of the full
+# $4,000,000 fluctuation allowance (0% to 100%).
+MAX_WEEKLY_MOVEMENT_PERCENT = 100
 
 # Weekly market update: Monday at 08:00 UTC
 MARKET_UPDATE_HOUR = 8
@@ -104,8 +103,8 @@ def load_state():
 
 def repair_prices(state):
     """
-    Ensure saved prices respect the new district
-    starting prices and maximum boundaries.
+    Ensure saved prices respect the official district
+    starting prices and maximum fluctuation boundaries.
     """
 
     for district in BASE_PRICES:
@@ -176,32 +175,31 @@ def get_next_update():
     return int(next_update.timestamp())
 
 # ============================================================
-# WEEKLY PRICE FLUCTUATIONS
+# WEEKLY RANDOM PRICE FLUCTUATIONS
 # ============================================================
 
 def generate_price_movement():
     """
-    42.5% chance of an increase.
-    42.5% chance of a decrease.
-    15% chance of no change.
+    Generate an independent random movement for each district.
 
-    Movement ranges from $10,000 to $200,000
-    in increments of $10,000.
+    Direction is randomly chosen as an increase or decrease.
+    The movement percentage is randomly selected from 0% to
+    100% of the full $4,000,000 fluctuation allowance.
+
+    Therefore, one weekly movement can be as large as
+    $4,000,000. Final prices are clamped to each district's
+    base price and base price + $4,000,000.
     """
 
-    direction = random.choices(
-        ["up", "down", "unchanged"],
-        weights=[42.5, 42.5, 15],
-        k=1
-    )[0]
+    direction = random.choice(["up", "down"])
 
-    if direction == "unchanged":
-        return 0
+    percentage = random.randint(
+        0,
+        MAX_WEEKLY_MOVEMENT_PERCENT
+    )
 
-    movement = random.randrange(
-        STEP,
-        MAX_WEEKLY_MOVEMENT + STEP,
-        STEP
+    movement = round(
+        MAX_INCREASE * (percentage / 100)
     )
 
     if direction == "up":
@@ -213,7 +211,7 @@ def update_market(state):
 
     current_week = get_market_week_key()
 
-    # Prevent multiple price changes in one week
+    # Prevent multiple price changes in one market week
     if state.get("week_key") == current_week:
         print("Market already updated this week.")
         return state
@@ -238,7 +236,8 @@ def update_market(state):
 
         print(
             f"{district}: "
-            f"${old_price:,} -> ${new_price:,}"
+            f"${old_price:,} -> ${new_price:,} "
+            f"(movement: {movement:+,})"
         )
 
     state["updated_at"] = int(
