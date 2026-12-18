@@ -47,6 +47,7 @@ const SUPABASE_URL='https://ujpbjioxnrdnohzlltnt.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_UyPtDgwhBi4JjKtvyrF4lQ_V6I21Hu9';
 if(!window.supabase?.createClient){document.getElementById('loginMsg').textContent='The secure sign-in service could not load. Please refresh the page or try another network.';throw new Error('Supabase client library failed to load from both CDNs.');}
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
 let profile=null,staffRole=null,properties=[],interiorChanges=[],obligations=[],payments=[],appointments=[],staffProfiles=[],staffAgents=[],documents=[],notes=[],disputes=[],waivers=[],transferRequests=[],documentDeleteRequests=[];
 const $=id=>document.getElementById(id);
 let pcDialogResolve=null;
