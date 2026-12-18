@@ -5,18 +5,13 @@
 ---
 
 ## 1. Purpose
+This guide covers property creation, storage configuration, pricing and approval procedures.
 
-This guide establishes the procedures for creating, configuring, pricing and listing properties under PRIME CITY Real Estate (R|E).
-
-Every property has a district base price. The final selling price may increase depending on additional storage slots, additional weight capacity and the selected interior.
-
-**The district base price is a starting price, not automatically the final selling price.**
+**Final price = District Base Price + Slot Upgrades + Weight Upgrades + Management-Approved Interior Surcharge.**
 
 ## 2. District Base Pricing & Standard Storage
 
-Use the following table when creating a property:
-
-| District | Base Property Price | Standard Storage Slots | Standard Weight Capacity |
+| District | Base Price | Slots | Weight |
 |:--:|--:|--:|--:|
 | District 1 | $10,000,000 | 20 | 20,000 |
 | District 2 | $12,000,000 | 22 | 25,000 |
@@ -25,22 +20,13 @@ Use the following table when creating a property:
 | District 5 | $24,000,000 | 30 | 40,000 |
 | District 6 | $30,000,000 | 35 | 50,000 |
 
-### District pricing rules
-- Confirm the property's district using the official PRIME CITY district map.
-- Apply the corresponding base price and standard storage allocation.
-- Do not list a property below its applicable base price.
-- Staff must not independently change district base prices.
-- Additional features and upgrades must be included before the final selling price is confirmed.
+**Rules**
+- Confirm the district using the official PRIME CITY district map.
+- Apply the correct base price and standard storage.
+- Never list below the district base price or change base prices independently.
+- Standard storage is included in the base price and must not be reduced.
 
-## 3. Standard Storage Configuration
-
-The slots and weight shown in Section 2 are included in the district base price. Staff must configure the correct standard allocation when creating the property.
-
-Do not reduce the standard allocation to offset other features or pricing adjustments.
-
-## 4. Additional Storage Slot Upgrades
-
-Owners may purchase additional storage slots beyond the property's district allocation.
+## 3. Additional Storage Slot Upgrades
 
 | Additional Slots | Upgrade Price |
 |--:|--:|
@@ -49,11 +35,9 @@ Owners may purchase additional storage slots beyond the property's district allo
 | +5 | $2,000,000 |
 | +10 | $3,500,000 |
 
-**Maximum additional slots: 10.**
+**Maximum additional slots: +10.**
 
-## 5. Additional Weight Capacity Upgrades
-
-Owners may purchase additional weight capacity separately from slot upgrades.
+## 4. Additional Weight Capacity Upgrades
 
 | Additional Weight | Upgrade Price |
 |--:|--:|
@@ -63,139 +47,82 @@ Owners may purchase additional weight capacity separately from slot upgrades.
 | +20,000 | $1,700,000 |
 | +25,000 | $2,000,000 |
 
-**Maximum additional weight: 25,000.**
+**Maximum additional weight: +25,000.**
 
-### Storage upgrade rules
-1. Slot and weight upgrades are separate purchases.
-2. Owners may purchase either upgrade independently or purchase both.
-3. Use the approved prices in this guide.
-4. Do not exceed the maximum additional capacity.
-5. Upgrades are permanent and remain attached to the property.
-6. Refer exceptional requests or requests above the limits to Management.
-7. Include all applicable upgrade charges in the final property price.
+**Storage rules**
+- Slot and weight upgrades are separate; customers may purchase either or both.
+- Use only the approved prices and never exceed the limits.
+- Upgrades are permanent and remain attached to the property.
+- Refer requests above the limits to Management.
+- Include all upgrade charges in the final price.
 
-## 6. Interior Selection & Management Pricing
+## 5. Interior Selection & Management Approval
 
-Interior selection can increase the final selling price. **There is no fixed interior price list.**
+**There is no fixed interior price list. Management sets the surcharge for each selected interior.**
 
-Staff must consult Management whenever an interior is selected. Management will assess the chosen interior and determine the additional charge.
+Staff must:
+1. Confirm and record the customer's preferred interior.
+2. Ask Management to assess it and provide the surcharge.
+3. Wait for approval before confirming the final property price.
+4. Record the approved amount and include it in the calculation.
 
-### Required staff procedure
-1. Confirm the customer's preferred interior.
-2. Record the interior selection and any relevant details.
-3. Consult Management and request the interior surcharge.
-4. Wait for Management to confirm the amount.
-5. Record the approved surcharge.
-6. Add the approved amount to the property's price calculation.
+**Never estimate, invent or promise an interior price.** If the customer changes the interior after approval, seek Management approval again.
 
-### Interior pricing rules
-- Staff must never create, estimate or independently assign an interior price.
-- Staff must not promise or confirm a final property price before Management has assessed the interior.
-- Different interiors may attract different additional charges.
-- Management has final authority over all interior pricing.
-- If the customer changes the selected interior after approval, consult Management again.
+## 6. Final Property Price Calculation
 
-## 7. Final Property Price Calculation
+**District Base Price + Slot Upgrade Charges + Weight Upgrade Charges + Approved Interior Surcharge = Final Property Price**
 
-Use this formula:
-
-**District Base Price + Slot Upgrade Charges + Weight Upgrade Charges + Management-Approved Interior Surcharge = Final Property Price**
-
-### Worked example — District 4
-
-A customer requests a District 4 property with 5 additional slots, 10,000 additional weight and a selected interior.
+**Example — District 4**
 
 | Item | Amount |
 |---|--:|
 | District 4 base price | $19,000,000 |
 | 5 additional slots | $2,000,000 |
 | 10,000 additional weight | $900,000 |
-| Interior surcharge | Pending Management |
-| **Subtotal before interior** | **$21,900,000** |
+| Subtotal before interior | **$21,900,000** |
 
-The final price cannot be confirmed until Management provides the interior surcharge.
+The final price remains pending until Management approves the interior surcharge.
 
-For illustration only, if Management approves an interior surcharge of $1,500,000:
+*Example only: if Management approves $1,500,000 for the interior, the final price is $23,400,000. This is not a standard interior price.*
 
-**Final property price: $23,400,000.**
+## 7. Property Creation Checklist
 
-The $1,500,000 figure is an example only. Staff must use the actual amount approved by Management.
+1. **Location:** Confirm the property location and district using the official map.
+2. **Base price:** Apply the correct district price.
+3. **Standard storage:** Configure the district's included slots and weight.
+4. **Upgrades:** Confirm requested upgrades, calculate charges and check limits.
+5. **Interior:** Record the selection and obtain Management's surcharge approval.
+6. **Final calculation:** Add the base price, upgrades and approved interior surcharge.
+7. **Listing check:** Verify the district, storage, interior approval and final price before advertising or confirming.
 
-## 8. Property Creation Procedure
+## 8. Management Authority & Escalations
 
-Follow these steps for every new property:
-
-### Step 1 — Confirm the location
-- Identify the property's location.
-- Confirm its district using the official PRIME CITY district map.
-- Ensure the district assignment is correct.
-
-### Step 2 — Apply the base price
-- Refer to the district pricing table.
-- Apply the correct base property price.
-- Do not independently adjust the base price.
-
-### Step 3 — Configure storage
-- Set the standard slots and weight for the district.
-- Ask whether the customer wants additional slots or weight.
-- Calculate any requested upgrades using the approved tables.
-- Check that the maximum additional capacity is not exceeded.
-
-### Step 4 — Confirm the interior
-- Record the customer's selected interior.
-- Consult Management for the additional charge.
-- Do not confirm the final price while the interior surcharge is pending.
-
-### Step 5 — Calculate the final price
-- Add the district base price.
-- Add all applicable slot upgrade charges.
-- Add all applicable weight upgrade charges.
-- Add the Management-approved interior surcharge.
-- Check the calculation before submitting it.
-
-### Step 6 — Complete the listing
-Before advertising or confirming the property, verify:
-- Correct district and base price.
-- Correct standard storage allocation.
-- Correct additional slots and weight, if purchased.
-- Confirmed interior selection.
-- Management-approved interior surcharge.
-- Accurate final selling price.
-
-## 9. Management Authority & Escalations
-
-Staff must refer the following matters to Management:
+Refer to Management for:
 - All interior pricing and approval.
-- Requests for storage beyond the stated limits.
+- Storage requests above the stated limits.
 - Exceptional property configurations.
-- Requests to change district base prices.
-- Special pricing arrangements or discounts.
-- Pricing discrepancies or disputes.
+- Changes to district base prices.
+- Special pricing, discounts, discrepancies or disputes.
 
-Staff must not independently approve exceptions or make financial commitments on behalf of PRIME CITY R|E.
+Staff must not approve exceptions, discounts or financial commitments independently. Management has final authority and may correct pricing before listing.
 
-Management may review and correct property pricing before a property is listed.
+## 9. Mandatory Staff Rules
 
-## 10. Mandatory Staff Rules
-
-1. Never create a property without confirming its district.
-2. Never use the wrong district base price.
-3. Never reduce the standard storage allocation.
-4. Never provide unauthorised discounts.
-5. Never invent or independently assign interior prices.
-6. Always consult Management for interior pricing.
-7. Always include applicable storage upgrade charges.
-8. Never advertise or confirm an unapproved final property price.
-9. Ensure the configured property matches the approved specifications.
-10. Keep accurate records of property creation, upgrades and pricing approval.
+- Always confirm the district before creating a property.
+- Never use an incorrect base price or reduce standard storage.
+- Never offer unauthorised discounts.
+- Never invent or independently approve interior prices.
+- Always include applicable storage upgrade charges.
+- Never advertise or confirm a final price before all approvals are complete.
+- Ensure the configured property matches the approved specifications.
+- Keep accurate records of property creation, upgrades and approvals.
 
 Failure to follow these procedures may result in a Management review.
 
 ---
 
 ## Final Reminder
-
-The district determines the property's starting price and standard storage allocation. Additional slots and weight capacity carry separate upgrade charges. Interior selection may increase the final selling price, but **only Management can determine and approve the additional interior cost.**
+**District = base price + standard storage.** Additional slots and weight are charged separately. Interior surcharges must be approved by Management before the final price is confirmed.
 
 **When in doubt, consult Management before proceeding.**
 
