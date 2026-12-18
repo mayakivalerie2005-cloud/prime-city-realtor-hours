@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const serviceKey = Deno.env.get("SERVICE_ROLE_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SERVICE_ROLE_KEY");
     if (!supabaseUrl || !anonKey || !serviceKey) {
       console.error("Missing required Supabase environment configuration.");
       return respond(503, { error: "Server configuration incomplete." });
@@ -88,8 +88,8 @@ Deno.serve(async (req) => {
       console.error("Profile lookup failed:", profileError.message);
       return respond(500, { error: "Could not verify your staff profile." });
     }
-    if (!profile || profile.role !== "agent" || !profile.agent_id) {
-      return respond(403, { error: "Only an agent payroll account can self-link Discord." });
+    if (!profile || !["agent", "admin"].includes(profile.role) || !profile.agent_id) {
+      return respond(403, { error: "Your signed-in account must be linked to an active PRIME CITY agent record before Discord can be connected." });
     }
 
     const { data: agent, error: agentError } = await adminClient
