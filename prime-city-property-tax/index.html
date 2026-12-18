@@ -71,6 +71,7 @@ const SUPABASE_URL='https://ujpbjioxnrdnohzlltnt.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_UyPtDgwhBi4JjKtvyrF4lQ_V6I21Hu9';
 if(!window.supabase?.createClient){document.getElementById('loginMsg').textContent='The secure sign-in service could not load. Please refresh the page or try another network.';throw new Error('Supabase client library failed to load from both CDNs.');}
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
 window.db=db;
 document.getElementById('login').onclick=async()=>{const button=$('login');button.disabled=true;msg('loginMsg','Signing in…');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(!data?.session)msg('loginMsg','Sign-in completed but no session was returned.',true);}catch(error){msg('loginMsg',error?.message||'Sign-in failed. Please try again.',true);}finally{button.disabled=false;}};
 document.getElementById('logout').onclick=async()=>{await db.auth.signOut();};
@@ -99,7 +100,7 @@ db.auth.onAuthStateChange((event,session)=>{
 });
 
 let profile=null,staffRole=null,properties=[],interiorChanges=[],obligations=[],payments=[],appointments=[],staffProfiles=[],staffAgents=[],documents=[],notes=[],disputes=[],waivers=[],transferRequests=[],documentDeleteRequests=[],propertyDashboardMode='choose',isAdminWorkspace=false;
-const $=id=>document.getElementById(id);
+
 let pcDialogResolve=null;
 function pcDialog({title='PRIME CITY',message='',type='alert',placeholder='',defaultValue='',danger=false}={}){return new Promise(resolve=>{pcDialogResolve=resolve;$('pcDialogTitle').textContent=title;$('pcDialogMessage').textContent=message;$('pcDialogInputWrap').classList.toggle('hidden',type!=='prompt');$('pcDialogInput').value=defaultValue;$('pcDialogInput').placeholder=placeholder;$('pcDialogCancel').classList.toggle('hidden',type==='alert');$('pcDialogOk').textContent=type==='alert'?'OK':type==='confirm'?'Confirm':'Submit';$('pcDialogOk').className=danger?'danger-action':'primary-action';$('pcDialogBackdrop').classList.remove('hidden');document.body.classList.add('modal-open');if(type==='prompt')setTimeout(()=>$('pcDialogInput').focus(),20);else $('pcDialogOk').focus();});}
 function pcDialogClose(value){$('pcDialogBackdrop').classList.add('hidden');document.body.classList.remove('modal-open');const done=pcDialogResolve;pcDialogResolve=null;if(done)done(value);}
