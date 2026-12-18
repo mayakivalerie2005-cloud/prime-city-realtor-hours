@@ -163,6 +163,8 @@ create policy "staff manage appointments"
   with check (public.current_user_role() in ('admin','agent'));
 
 drop policy if exists "staff read property audit" on public.property_audit_log;
+grant select on table public.property_audit_log to authenticated;
+
 create policy "staff read property audit"
   on public.property_audit_log for select to authenticated
   using (public.current_user_role() in ('admin','agent'));
