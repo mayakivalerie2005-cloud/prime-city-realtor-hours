@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: prime-city-property-guide
@@ -101,14 +101,14 @@ jobs:
             }));
           }
 
-          function send(url, body) {
+          function send(url, method, body) {
             return new Promise((resolve, reject) => {
               const u = new URL(url);
               const data = JSON.stringify(body);
               const req = https.request({
                 hostname: u.hostname,
                 path: u.pathname + u.search,
-                method: 'POST',
+                method,
                 headers: {
                   'Content-Type': 'application/json',
                   'Content-Length': Buffer.byteLength(data),
@@ -134,21 +134,61 @@ jobs:
 
           async function main() {
             const embeds = makeEmbeds(guide);
-            const base = new URL(webhook);
-            base.searchParams.set('wait', 'true');
-
-            // Discord allows up to 10 embeds per webhook message.
+            const batches = [];
             for (let i = 0; i < embeds.length; i += 10) {
-              const batch = embeds.slice(i, i + 10);
-              await send(base.toString(), {
-                content: i === 0 ? '**PRIME CITY R|E — PROPERTY CREATION & PRICING GUIDE**' : null,
-                embeds: batch,
-                allowed_mentions: { parse: [] }
-              });
-              console.log(`Published embed batch ${Math.floor(i / 10) + 1}.`);
+              batches.push(embeds.slice(i, i + 10));
             }
 
-            console.log(`Successfully published ${embeds.length} formatted guide embeds.`);
+            // Persist Discord message IDs in the repository so later runs edit the same posts.
+            const statePath = 'state/property-guide-message-ids.json';
+            fs.mkdirSync('state', { recursive: true });
+            let oldIds = [];
+            if (fs.existsSync(statePath)) {
+              try { oldIds = JSON.parse(fs.readFileSync(statePath, 'utf8')); }
+              catch { throw new Error('Saved property-guide message IDs are invalid; refusing to create duplicate posts.'); }
+            }
+            if (!Array.isArray(oldIds)) throw new Error('Saved property-guide message IDs must be an array.');
+
+            const nextIds = [];
+            const base = new URL(webhook);
+            const postUrl = new URL(base);
+            postUrl.searchParams.set('wait', 'true');
+
+            for (let i = 0; i < batches.length; i++) {
+              const payload = {
+                content: i === 0 ? '**PRIME CITY R|E — PROPERTY CREATION & PRICING GUIDE**' : '',
+                embeds: batches[i],
+                allowed_mentions: { parse: [] }
+              };
+
+              let response;
+              if (oldIds[i]) {
+                const editUrl = new URL(base);
+                editUrl.pathname = editUrl.pathname.replace(/\/$/, '') + '/messages/' + encodeURIComponent(oldIds[i]);
+                editUrl.search = '';
+                await send(editUrl.toString(), 'PATCH', payload);
+                nextIds.push(oldIds[i]);
+                console.log(`Updated existing guide message ${i + 1}.`);
+              } else {
+                response = await send(postUrl.toString(), 'POST', payload);
+                const message = JSON.parse(response);
+                if (!message.id) throw new Error('Discord did not return a message ID.');
+                nextIds.push(message.id);
+                console.log(`Created guide message ${i + 1}.`);
+              }
+            }
+
+            // Remove any old extra messages if the guide has become shorter.
+            for (let i = batches.length; i < oldIds.length; i++) {
+              const deleteUrl = new URL(base);
+              deleteUrl.pathname = deleteUrl.pathname.replace(/\/$/, '') + '/messages/' + encodeURIComponent(oldIds[i]);
+              deleteUrl.search = '';
+              await send(deleteUrl.toString(), 'DELETE', {});
+              console.log(`Removed obsolete guide message ${i + 1}.`);
+            }
+
+            fs.writeFileSync(statePath, JSON.stringify(nextIds, null, 2) + '\n');
+            console.log(`Guide published/updated across ${nextIds.length} webhook message(s).`);
           }
 
           main().catch(error => {
@@ -156,3 +196,15 @@ jobs:
             process.exit(1);
           });
           NODE
+
+      - name: Save Discord message IDs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/property-guide-message-ids.json
+          if git diff --cached --quiet; then
+            echo "Message IDs unchanged."
+          else
+            git commit -m "Save property guide Discord message IDs"
+            git push
+          fi
