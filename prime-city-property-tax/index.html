@@ -84,7 +84,7 @@ $('paymentProperty').addEventListener('change',updatePaymentPeriods);
 $('obligationId').addEventListener('change',updatePaymentAmount);
 async function load(){
  const {data:u,error:ue}=await db.auth.getUser();if(ue||!u.user)throw ue||new Error('Please sign in.');
- const {data:p,error:pe}=await db.from('profiles').select('role,agent_id,staff_role').eq('user_id',u.user.id).single();if(pe)throw pe;profile=p;
+ const {data:p,error:pe}=await db.from('profiles').select('user_id,role,agent_id,staff_role').eq('user_id',u.user.id).single();if(pe)throw pe;profile=p;
  staffRole=p.staff_role||null;
  if(!['admin','agent'].includes(p.role))throw new Error('This account is not authorised for the staff portal.');
  const [pr,ob,pa,ap,docs,nts,dis,waiv,tr,ddr,intc]=await Promise.all([
