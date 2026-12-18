@@ -116,6 +116,31 @@ jobs:
                       'Your payment record is not considered fully approved until management has completed its review.'
                   },
                   {
+                    name: '⚖️ TAX WAIVERS & FINANCIAL RELIEF',
+                    value:
+                      'Homeowners experiencing genuine financial hardship may request consideration for tax relief. This can include temporary financial difficulties, unexpected financial responsibilities, a significant reduction in available income or exceptional personal circumstances.\n\n' +
+                      '**Government employment consideration:** Homeowners in recognised government or public-service roles may receive additional consideration, including government officials, law enforcement, medical and healthcare personnel, emergency service workers and other recognised public-service employees. Their employment does not automatically qualify them for a waiver; their individual financial circumstances must still be considered.\n\n' +
+                      'Other exceptional circumstances, verified PRIME CITY administrative errors and technical issues affecting payment may also be reviewed.'
+                  },
+                  {
+                    name: '📝 AVAILABLE RELIEF & HOW TO REQUEST IT',
+                    value:
+                      '**Full waiver:** removes the approved outstanding tax amount and is reserved for exceptional or strongly justified cases.\n' +
+                      '**Partial waiver:** removes an approved portion of the outstanding amount.\n' +
+                      '**Payment extension:** gives additional time to raise the required funds; the tax remains payable.\n\n' +
+                      'To request consideration, open a **Property Tax Support** ticket or contact a **PRIME CITY Real Estate IC representative**. Provide your property reference, outstanding amount (if known), reason for the request and supporting information where reasonably necessary.'
+                  },
+                  {
+                    name: '🔒 WAIVER RULES & MANAGEMENT REVIEW',
+                    value:
+                      '• All requests are reviewed individually and are **not automatically approved**.\n' +
+                      '• Government or private-sector employment alone does not guarantee relief.\n' +
+                      '• Forgetting the deadline, refusing to pay or simply disliking the tax rate does not automatically qualify.\n' +
+                      '• Only authorised management may approve a waiver. Agents and IC representatives cannot approve waivers independently.\n' +
+                      '• Management may approve, partially approve, offer an extension or reject a request.\n' +
+                      '• Approved waivers and their reasons are recorded in PRIME CITY’s internal staff portal, which is not accessible to homeowners.'
+                  },
+                  {
                     name: '❓ NEED HELP OR SEE AN INCORRECT TAX AMOUNT?',
                     value:
                       'Open a **Property Tax Support** ticket if you have questions, believe your tax amount is incorrect, or need help with a payment or payment record.'
