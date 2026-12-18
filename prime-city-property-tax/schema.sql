@@ -165,10 +165,7 @@ create policy "staff manage appointments"
 drop policy if exists "staff read property audit" on public.property_audit_log;
 create policy "staff read property audit"
   on public.property_audit_log for select to authenticated
-  using (
-    public.current_user_role() = 'admin'
-    or public.current_staff_role() in ('Head of Real Estate','Senior Estate Agent')
-  );
+  using (public.current_user_role() in ('admin','agent'));
 
 -- IMPORTANT: No browser-side INSERT/UPDATE/DELETE policies are created for
 -- properties, obligations, payments or audit logs in this scaffold.
