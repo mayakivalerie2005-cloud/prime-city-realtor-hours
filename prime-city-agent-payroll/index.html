@@ -85,7 +85,7 @@ const RATE=0.05;let db=null,agents=[],sales=[],payroll=[],payrollAgentRows=[],di
 let portalLoadPromise=null;
 const isDiscordLinkPopup=window.name==='primeCityDiscordLinkPopup'||sessionStorage.getItem('primeCityDiscordLinkPopup')==='1';
 if(isDiscordLinkPopup)sessionStorage.setItem('primeCityDiscordLinkPending','1');
-const $=id=>document.getElementById(id);const money=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Number(n||0));const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;else console.warn('PRIME CITY: optional dashboard element is missing:',id);};const money=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Number(n||0));const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function watDate(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function weekBounds(){const today=watDate(),d=new Date(today+'T12:00:00Z'),day=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-day);const start=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+6);return {start,end:d.toISOString().slice(0,10)}}
 function inWeek(s){const w=weekBounds();return s>=w.start&&s<=w.end}
@@ -97,7 +97,7 @@ function dailyLimitLabel(rank){const n=RANK_LIMITS[rank];return n==null?'No dail
 function renderDailyLimitSettings(){
  const fields=$('dailyLimitsFields');if(!fields)return;
  fields.innerHTML=RANKS.map((rank,i)=>{const value=RANK_LIMITS[rank];return '<div class="rank-guide-card"><div class="rank-guide-top"><span class="rank-level">RANK '+String(i+1).padStart(2,'0')+'</span><span class="rank-limit">'+(value==null?'Unlimited':value+' per day')+'</span></div><h3>'+esc(rank)+'</h3><div class="field"><label>Maximum confirmed SOLD properties per day</label><input type="number" min="1" step="1" inputmode="numeric" data-daily-rank="'+esc(rank)+'" value="'+(value==null?'':value)+'" placeholder="Leave blank for unlimited"></div></div>';}).join('');
- $('guideLimitJunior').textContent=dailyLimitLabel('Junior Estate Agent');$('guideLimitEstate').textContent=dailyLimitLabel('Estate Agent');$('guideLimitSenior').textContent=dailyLimitLabel('Senior Estate Agent');$('guideLimitHead').textContent=dailyLimitLabel('Head of Real Estate');
+ setText('guideLimitJunior',dailyLimitLabel('Junior Estate Agent'));setText('guideLimitEstate',dailyLimitLabel('Estate Agent'));setText('guideLimitSenior',dailyLimitLabel('Senior Estate Agent'));setText('guideLimitHead',dailyLimitLabel('Head of Real Estate'));
 }
 
 
@@ -230,9 +230,9 @@ async function performLoad(){
     await completeDiscordLinkIfPending();
   }
   const welcomeName = profile.role === 'admin' ? 'Administrator' : (profile.agent_id ? (await db.from('agents').select('name').eq('id',profile.agent_id).single()).data?.name || 'Team member' : 'Team member');
-  $('welcomeTitle').textContent = profile.role === 'admin' ? 'Welcome, Administrator' : 'Welcome, ' + welcomeName;
-  $('welcomeSubtitle').textContent = profile.role === 'admin' ? 'You have full access to PRIME CITY payroll management.' : 'Here is your staff workspace and current position.';
-  $('welcomeRole').textContent = profile.role === 'admin' ? 'ADMINISTRATOR' : (profile.role === 'admin' ? 'ADMINISTRATOR' : (agents[0]?.rank || 'STAFF'));
+  setText('welcomeTitle',profile.role === 'admin' ? 'Welcome, Administrator' : 'Welcome, ' + welcomeName);
+  setText('welcomeSubtitle',profile.role === 'admin' ? 'You have full access to PRIME CITY payroll management.' : 'Here is your staff workspace and current position.');
+  setText('welcomeRole',profile.role === 'admin' ? 'ADMINISTRATOR' : (agents[0]?.rank || 'STAFF'));
   $('welcomeRole').className = 'role-chip ' + (profile.role === 'admin' ? 'admin' : 'staff');
 
   if(profile.role === 'admin' && profile.agent_id && dashboardMode === 'choose'){
@@ -301,16 +301,16 @@ async function performLoad(){
     }
 
     agents = [a.data];
-    $('welcomeRole').textContent = a.data.rank || 'STAFF'; $('welcomeTitle').textContent = 'Welcome, ' + (a.data.name || 'Team member');
-    $('welcomeSubtitle').textContent = 'Your personal Head of Real Estate workspace.';
+    setText('welcomeRole',a.data.rank || 'STAFF'); setText('welcomeTitle','Welcome, ' + (a.data.name || 'Team member'));
+    setText('welcomeSubtitle','Your personal Head of Real Estate workspace.');
     $('dashboardChooser').classList.add('hidden');$('dashboardContent').classList.remove('hidden');
     $('ownAgentLink').classList.add('hidden');
     $('switchDashboard').classList.toggle('hidden',profile.role!=='admin');
     sales = s.data;
     payroll = p.data; promotionAssessments=assessmentRows.data||[];
-    $('discordLinkNotice').textContent = a.data.discord_user_id ? 'Discord ID saved · ' + a.data.discord_user_id + ' · OAuth identity must be verified.' : 'Discord account: not linked';
+    setText('discordLinkNotice',a.data.discord_user_id ? 'Discord ID saved · ' + a.data.discord_user_id + ' · OAuth identity must be verified.' : 'Discord account: not linked');
     $('linkDiscord').disabled=false;
-    $('linkDiscord').textContent=a.data.discord_user_id?'Verify / Relink Discord OAuth':'Link Discord Account';
+    setText('linkDiscord',a.data.discord_user_id?'Verify / Relink Discord OAuth':'Link Discord Account');
 
     $('adminTabs').classList.add('hidden');
     document.querySelectorAll('#adminTabs [data-tab]').forEach(b => b.classList.add('hidden'));
@@ -332,7 +332,7 @@ function renderAgent(){
  const remaining=hasDailyLimit?Math.max(0,limit-todaySold):null;
  const v=week.reduce((n,s)=>n+Number(s.amount),0);
  $('dailyQuotaWelcome').classList.toggle('hidden',!hasDailyLimit);
- if(hasDailyLimit){$('dailyQuotaWelcome').textContent='Daily allowance · '+todaySold+'/'+limit;$('dailyQuotaWelcome').classList.add('quota-chip');}
+ if(hasDailyLimit){setText('dailyQuotaWelcome','Daily allowance · '+todaySold+'/'+limit);$('dailyQuotaWelcome')?.classList.add('quota-chip');}
  const allowance=hasDailyLimit
   ? '<div class="daily-allowance"><div class="daily-allowance-head"><div><span class="daily-allowance-label">DAILY SALES ALLOWANCE</span><strong>'+remaining+' remaining</strong></div><span class="daily-allowance-count">'+todaySold+' of '+limit+' used</span></div><div class="daily-allowance-track"><span style="width:'+Math.min(100,(todaySold/limit)*100)+'%"></span></div><p>Only confirmed SOLD properties count · resets at midnight WAT</p></div>'
   : '<div class="daily-allowance management-allowance"><div class="daily-allowance-head"><div><span class="daily-allowance-label">MANAGEMENT POSITION</span><strong>No daily sales cap</strong></div><span class="daily-allowance-count">Head of Real Estate</span></div><p>Your sales are recorded and require the usual administrator approval before counting towards commission.</p></div>';
