@@ -13,7 +13,7 @@ declare
   v_agent_id uuid;
   v_auth_email text;
 begin
-  if v_user_id is null or public.current_user_role() <> 'admin' then
+  if v_user_id is null or public.current_user_role() is distinct from 'admin' then
     raise exception 'Sign in using your existing administrator account.';
   end if;
   select lower(email) into v_auth_email from auth.users where id=v_user_id;
