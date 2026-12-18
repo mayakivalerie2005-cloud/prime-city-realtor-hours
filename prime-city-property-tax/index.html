@@ -19,9 +19,9 @@
 .portal-view-enter{animation:pcTaxViewEnter .22s ease both}
 @keyframes pcTaxViewEnter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style></head><body>
+ .password-wrap{position:relative;display:flex;align-items:center}.password-wrap input{width:100%;padding-right:54px}.password-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:7px 10px;background:transparent;color:#704b59;box-shadow:none;font-size:17px;line-height:1}.password-toggle:hover{transform:translateY(-50%);box-shadow:none;background:#f8e8ee}</style></head><body>
 <header class="top"><div class="topin"><div class="brand">👑 PRIME CITY REAL ESTATE<small>PROPERTY & TAX MANAGEMENT</small></div><button id="logout" class="soft hidden">Sign out</button></div></header>
-<main id="loginView" class="wrap login"><section class="panel"><h2>Staff sign in</h2><p class="sub">Use your existing PRIME CITY payroll login. No separate account is needed.</p><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field" style="margin-top:10px"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div><button id="login" class="primary" style="width:100%;margin-top:14px">Sign in</button><p id="loginMsg" class="msg"></p></section></main>
+<main id="loginView" class="wrap login"><section class="panel"><h2>Staff sign in</h2><p class="sub">Use your existing PRIME CITY payroll login. No separate account is needed.</p><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field" style="margin-top:10px"><label for="password">Password</label><div class="password-wrap"><input id="password" type="password" required autocomplete="current-password"><button class="password-toggle" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false">👁</button></div></div><button id="login" type="button" class="primary" style="width:100%;margin-top:14px">Sign in</button><p id="loginMsg" class="msg"></p></section></main>
 <main id="app" class="wrap hidden">
 <section id="propertyDashboardChooser" class="panel hidden">
  <h2>Choose your PRIME CITY workspace</h2>
@@ -73,6 +73,7 @@ if(!window.supabase?.createClient){document.getElementById('loginMsg').textConte
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 window.db=db;
+document.querySelectorAll('[data-password-toggle]').forEach(toggle=>{toggle.addEventListener('click',()=>{const input=document.getElementById(toggle.dataset.passwordToggle);const reveal=input.type==='password';input.type=reveal?'text':'password';toggle.textContent=reveal?'🙈':'👁';toggle.setAttribute('aria-label',reveal?'Hide password':'Show password');toggle.setAttribute('aria-pressed',String(reveal));});});
 document.getElementById('login').onclick=async()=>{const button=$('login');button.disabled=true;msg('loginMsg','Signing in…');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(!data?.session)msg('loginMsg','Sign-in completed but no session was returned.',true);}catch(error){msg('loginMsg',error?.message||'Sign-in failed. Please try again.',true);}finally{button.disabled=false;}};
 document.getElementById('logout').onclick=async()=>{await db.auth.signOut();};
 async function changePropertyWorkspace(mode){
