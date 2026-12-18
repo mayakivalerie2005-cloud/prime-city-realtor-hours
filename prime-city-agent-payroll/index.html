@@ -470,40 +470,22 @@ async function processPendingDiscordUnlink(){
  }
 }
 window.startDiscordLink=async()=>{
- const popup=window.open('about:blank','primeCityDiscordLinkPopup','popup=yes,width=520,height=720,resizable=yes,scrollbars=yes');
- if(popup){try{popup.sessionStorage.setItem('primeCityDiscordLinkPopup','1');popup.sessionStorage.setItem('primeCityDiscordLinkPending','1');}catch(_){}}
  try{
+  // Use a same-tab OAuth redirect. A second full portal instance in a popup
+  // duplicates the dashboard, Supabase client and staff-chat runtime, which
+  // can exhaust browser memory on lower-memory devices.
+  sessionStorage.setItem('primeCityDiscordLinkPending','1');
+  sessionStorage.removeItem('primeCityDiscordLinkPopup');
   showMessage('discordLinkMsg','Opening secure Discord authorisation…');
-  if(!popup){
-   sessionStorage.setItem('primeCityDiscordLinkPending','1');
-   const {data,error}=await db.auth.linkIdentity({provider:'discord',options:{redirectTo:window.location.origin+window.location.pathname}});
-   if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');
-   window.location.assign(data.url);return;
-  }
-  const {data,error}=await db.auth.linkIdentity({provider:'discord',options:{redirectTo:window.location.origin+window.location.pathname,skipBrowserRedirect:true}});
-  if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');
-  popup.location.href=data.url;
-  showMessage('discordLinkMsg','Complete authorisation in the Discord window. PRIME CITY will stay open.');
-  const linked=await new Promise(resolve=>{
-   let settled=false;
-   const finish=value=>{if(settled)return;settled=true;clearInterval(closedCheck);clearTimeout(timeout);window.removeEventListener('message',onMessage);resolve(value);};
-   const onMessage=event=>{if(event.origin===window.location.origin&&event.source===popup&&event.data?.type==='PRIME_CITY_DISCORD_LINKED')finish(true);};
-   window.addEventListener('message',onMessage);
-   const closedCheck=setInterval(()=>{if(popup.closed)finish(false);},500);
-   const timeout=setTimeout(()=>finish(false),90000);
+  const {data,error}=await db.auth.linkIdentity({
+   provider:'discord',
+   options:{redirectTo:window.location.origin+window.location.pathname}
   });
-  if(linked){
-   if(!popup.closed)popup.close();
-   showMessage('discordLinkMsg','Discord OAuth identity verified and linked successfully.');
-   toast('Discord OAuth identity verified and linked.');
-   await load();
-  }else if(!popup.closed){
-   showMessage('discordLinkMsg','Discord authorisation timed out. Check the popup and try again.',true);
-  }else{
-   showMessage('discordLinkMsg','Discord authorisation ended without a verified link. No success was assumed; check the message in the authorisation window.',true);
-  }
+  if(error)throw error;
+  if(!data?.url)throw new Error('Discord authorisation URL was not returned.');
+  window.location.assign(data.url);
  }catch(err){
-  if(popup&&!popup.closed)popup.close();
+  sessionStorage.removeItem('primeCityDiscordLinkPending');
   showMessage('discordLinkMsg',err.message||'Could not start Discord linking.',true);
  }
 };
