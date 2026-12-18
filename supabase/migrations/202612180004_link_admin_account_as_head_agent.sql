@@ -33,7 +33,7 @@ begin
     values(trim(p_full_name),trim(p_contact),'Head of Real Estate',true)
     returning id into v_agent_id;
   update public.profiles
-    set agent_id=v_agent_id, staff_role='Head of Real Estate'
+    set agent_id=v_agent_id, staff_role='Head of Real Estate', login_email=v_auth_email
     where user_id=v_user_id and role='admin';
   if not found then
     delete from public.agents where id=v_agent_id;
