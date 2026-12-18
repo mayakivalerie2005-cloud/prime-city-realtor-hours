@@ -140,11 +140,11 @@ async function load(){
     if(application.data){
       const status=application.data.status;
       showMessage('loginMsg',status==='pending'?'Your application has been received and is awaiting management approval. You cannot access the staff portal until approved.':status==='rejected'?'Your application was not approved. Please contact PRIME CITY management.':'Your application has been reviewed. Please sign in again.',status==='rejected');
-      await db.auth.signOut();
+      setTimeout(()=>db.auth.signOut(),0);
       return;
     }
     showMessage('loginMsg','Your account has not been approved for staff access. If you have not applied, use “Create an Agent Account” below.',true);
-    await db.auth.signOut();return;
+    setTimeout(()=>db.auth.signOut(),0);return;
   }
 
   if(profile.role !== 'admin' && profile.role !== 'agent'){
