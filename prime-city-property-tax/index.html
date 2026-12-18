@@ -156,7 +156,7 @@ async function performTaxLoad(){
  db.from('property_notes').select('*').order('created_at',{ascending:false}),
  db.from('property_tax_disputes').select('*').order('created_at',{ascending:false}),
  db.from('property_tax_waivers').select('*').order('created_at',{ascending:false}),
- db.from('property_audit_log').select('*').order('created_at',{ascending:false}).limit(200),
+ (p.role==='admin'||['Head of Real Estate','Senior Estate Agent'].includes(p.staff_role)?db.from('property_audit_log').select('*').order('created_at',{ascending:false}).limit(200):Promise.resolve({data:[],error:null})),
  db.from('property_transfer_requests').select('*').order('created_at',{ascending:false}),
  db.from('property_document_delete_requests').select('*').order('requested_at',{ascending:false}),
  db.from('property_interior_changes').select('*').order('changed_at',{ascending:false})
