@@ -408,7 +408,32 @@ $('signupForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySele
  else showMessage('loginMsg','Account created. Check your email to verify the address, then sign in once to submit your application. Management approval is required before portal access.');
  e.target.reset();e.target.classList.add('hidden');
  }catch(err){showMessage('loginMsg',err.message||'Could not submit application.',true);}finally{b.disabled=false;}};
-async function changePayrollWorkspace(mode){dashboardMode=mode;sessionStorage.setItem('primeCityPayrollWorkspace',mode);$('dashboardChooser').classList.add('hidden');$('dashboardContent').classList.remove('hidden');$('dashboardContent').classList.add('portal-view-enter');const pending=portalLoadPromise;if(pending)await pending.catch(()=>{});await load();tab(mode==='agent'?'agenthome':'overview');}
+async function changePayrollWorkspace(mode){
+ dashboardMode=mode;
+ sessionStorage.setItem('primeCityPayrollWorkspace',mode);
+ $('dashboardChooser').classList.add('hidden');
+ $('dashboardContent').classList.remove('hidden');
+ $('dashboardContent').classList.add('portal-view-enter');
+ if(mode==='agent'){
+  $('adminTabs').classList.add('hidden');
+  $('agentWelcome').classList.remove('hidden');
+  $('agentWelcome').innerHTML='<h2>Loading your Head of Real Estate dashboard…</h2><p class="sub">Fetching your personal sales, promotion and payroll records.</p>';
+ }
+ const pending=portalLoadPromise;
+ if(pending)await pending.catch(()=>{});
+ try{
+  await load();
+  tab(mode==='agent'?'agenthome':'overview');
+ }catch(error){
+  if(mode==='agent'){
+   $('dashboardChooser').classList.add('hidden');
+   $('dashboardContent').classList.remove('hidden');
+   $('agentWelcome').classList.remove('hidden');
+   $('agentWelcome').innerHTML='<h2>We could not load your agent dashboard</h2><p class="sub error">'+esc(error?.message||'Unknown loading error')+'</p><p class="sub">Your sales and payroll records have not been changed. Please try Refresh, or switch to Administrator and back.</p><button class="soft" type="button" onclick="changePayrollWorkspace(\'agent\').catch(e=>toast(e.message,\'error\'))">Try again</button>';
+  }
+  throw error;
+ }
+}
 $('enterAdmin').onclick=()=>changePayrollWorkspace('admin').catch(e=>toast(e.message,'error'));
 $('enterAgent').onclick=()=>changePayrollWorkspace('agent').catch(e=>toast(e.message,'error'));
 $('switchDashboard').onclick=()=>{dashboardMode='choose';sessionStorage.removeItem('primeCityPayrollWorkspace');$('dashboardContent').classList.add('hidden');$('dashboardChooser').classList.remove('hidden');$('dashboardChooser').classList.add('portal-view-enter');};
