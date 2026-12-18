@@ -200,16 +200,23 @@ jobs:
                 const editUrl = new URL(base);
                 editUrl.pathname = editUrl.pathname.replace(/\/$/, '') + '/messages/' + encodeURIComponent(oldIds[i]);
                 editUrl.search = '';
-                await send(editUrl.toString(), 'PATCH', payload);
-                nextIds.push(oldIds[i]);
-                console.log(`Updated existing guide message ${i + 1}.`);
-              } else {
-                response = await send(postUrl.toString(), 'POST', payload);
-                const message = JSON.parse(response);
-                if (!message.id) throw new Error('Discord did not return a message ID.');
-                nextIds.push(message.id);
-                console.log(`Created guide message ${i + 1}.`);
+                try {
+                  await send(editUrl.toString(), 'PATCH', payload);
+                  nextIds.push(oldIds[i]);
+                  console.log(`Updated existing guide message ${i + 1}.`);
+                  continue;
+                } catch (error) {
+                  if (!error.message.includes('Discord HTTP 404') ||
+                      !error.message.includes('Unknown Message')) throw error;
+                  console.log(`Saved guide message ${i + 1} no longer exists; recreating it.`);
+                }
               }
+
+              response = await send(postUrl.toString(), 'POST', payload);
+              const message = JSON.parse(response);
+              if (!message.id) throw new Error('Discord did not return a message ID.');
+              nextIds.push(message.id);
+              console.log(`Created guide message ${i + 1}.`);
             }
 
             // Remove any old extra messages if the guide has become shorter.
@@ -217,8 +224,14 @@ jobs:
               const deleteUrl = new URL(base);
               deleteUrl.pathname = deleteUrl.pathname.replace(/\/$/, '') + '/messages/' + encodeURIComponent(oldIds[i]);
               deleteUrl.search = '';
-              await send(deleteUrl.toString(), 'DELETE', {});
-              console.log(`Removed obsolete guide message ${i + 1}.`);
+              try {
+                await send(deleteUrl.toString(), 'DELETE', {});
+                console.log(`Removed obsolete guide message ${i + 1}.`);
+              } catch (error) {
+                if (!error.message.includes('Discord HTTP 404') ||
+                    !error.message.includes('Unknown Message')) throw error;
+                console.log(`Obsolete guide message ${i + 1} was already missing.`);
+              }
             }
 
             fs.writeFileSync(statePath, JSON.stringify(nextIds, null, 2) + '\n');
