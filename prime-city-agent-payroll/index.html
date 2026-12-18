@@ -157,8 +157,9 @@ async function load(){
 
   myProfile = profile;
 
-  // Only an authenticated agent account may complete its own pending Discord unlink.
-  if (profile.role === 'agent') {
+  // Process a pending unlink for this authenticated profile, including an admin profile
+  // that also owns the Head of Real Estate agent dashboard.
+  if (profile.agent_id) {
     await processPendingDiscordUnlink();
   }
 
@@ -371,10 +372,16 @@ window.manageDiscordId=async(id)=>{
 };
 window.clearDiscordId=async(id)=>{
  const agent=agents.find(x=>x.id===id);
- if(!await askConfirm('Request a complete Discord unlink for '+(agent?.name||'this agent')+'? The PRIME CITY Discord ID will be removed and audited. The agent must next sign in to their own separate agent login to remove the Discord identity from Supabase. Your administrator login will never be used for this.'))return;
+ if(!await askConfirm('Unlink Discord completely for '+(agent?.name||'this agent')+'? This removes Discord from the PRIME CITY record AND from the Supabase login shared by both dashboards. Discord sign-in will stop working for this account; use your email and password instead.'))return;
+ const {data:identityData,error:identityError}=await db.auth.getUserIdentities();
+ if(identityError){toast('Could not check Supabase sign-in methods: '+identityError.message,'error');return;}
+ const identities=identityData?.identities||[];
+ if(!identities.some(x=>x.provider==='discord')){toast('No Discord identity is linked to the currently signed-in Supabase account. No changes were made.','error');return;}
+ if(identities.length<2){toast('Supabase requires at least two linked identities. Add another sign-in method before unlinking Discord. No changes were made.','error');return;}
  const {data,error}=await db.rpc('request_agent_discord_unlink',{p_agent_id:id});
  if(error||!data?.success){toast(data?.error||error?.message||'Discord unlink request could not be created. No changes were made.','error');return;}
- await load(); toast('Unlink request created. The agent must sign in to their own account to finish the Supabase unlink.');
+ await processPendingDiscordUnlink();
+ await load();
 };
 async function processPendingDiscordUnlink(){
  try{
