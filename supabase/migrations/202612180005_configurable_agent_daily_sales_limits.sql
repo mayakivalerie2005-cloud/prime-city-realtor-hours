@@ -74,8 +74,21 @@ declare
   v_rank text;
   v_limit integer;
   v_count integer;
+  v_check_limit boolean := false;
 begin
-  if new.status='sold' and (tg_op='INSERT' or old.status is distinct from 'sold') then
+  if new.status <> 'sold' then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    v_check_limit := true;
+  elsif old.status is distinct from 'sold'
+     or old.agent_id is distinct from new.agent_id
+     or old.sold_at is distinct from new.sold_at then
+    v_check_limit := true;
+  end if;
+
+  if v_check_limit then
     select rank into v_rank
     from public.agents
     where id=new.agent_id and active=true and deleted_at is null;
@@ -88,7 +101,6 @@ begin
     from public.agent_daily_sales_limits
     where rank=v_rank;
 
-    -- No configured row means unlimited only as a safe migration fallback for new ranks.
     if v_limit is not null then
       select count(*) into v_count
       from public.sales s
