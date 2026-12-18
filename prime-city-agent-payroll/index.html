@@ -25,10 +25,16 @@ if (!window.supabase) {
 .pc-dialog-card input{width:100%;padding:12px;border:1px solid #e8cdd7;border-radius:11px;margin:0 0 18px;font:inherit;color:#43333a}
 .pc-dialog-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}.pc-dialog-actions button{min-width:92px}
 @media(max-width:520px){#pcToastStack{top:12px;right:12px}.pc-dialog-card{padding:21px}}
+
+/* Clear required / optional field indicators */
+.field label .field-requirement{display:inline-flex;align-items:center;margin-left:7px;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.02em;vertical-align:middle;}
+.field label .field-requirement.required{background:#f9e1e2;color:#a94755;}
+.field label .field-requirement.optional{background:#e5f2e9;color:#397354;}
+.field input:required,.field select:required,.field textarea:required{border-left:3px solid #d98da5;}
 </style></head>
 <body>
 <header class="top"><div class="topin"><div class="brand">👑 PRIME CITY REAL ESTATE<small>AGENT MANAGEMENT & PAYROLL</small></div><div class="right"><span class="tag">WAT · 5% COMMISSION</span><button id="logout" class="soft hidden">Sign out</button></div></div></header>
-<main id="loginView" class="wrap login"><section class="panel"><h2>Sign in</h2><p class="sub">Admin and agent accounts use their own email and password.</p><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email"></div><div class="field" style="margin-top:12px"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div><button id="login" class="primary" style="width:100%;margin-top:16px">Sign in</button><p id="loginMsg" class="message"></p></section></main>
+<main id="loginView" class="wrap login"><section class="panel"><h2>Sign in</h2><p class="sub">Admin and agent accounts use their own email and password.</p><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username" placeholder="Admin email"></div><div class="field" style="margin-top:12px"><label>Password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Password"></div><button id="login" class="primary" style="width:100%;margin-top:16px">Sign in</button><p id="loginMsg" class="message"></p></section></main>
 <main id="app" class="wrap hidden">
 <div id="roleWelcome" class="welcome-banner"><div><h1 id="welcomeTitle">Welcome</h1><p id="welcomeSubtitle">Your PRIME CITY workspace</p></div><div class="welcome-meta"><span id="welcomeRole" class="role-chip">Staff</span><span id="dailyQuotaWelcome" class="role-chip staff hidden"></span></div></div>
 <div class="notice">Commission is calculated at <b>5%</b> of confirmed SOLD properties only. Weekly reporting runs Sunday at <b>8:00 PM WAT (Africa/Lagos)</b>.</div>
@@ -309,4 +315,25 @@ window.archiveAgent=async(id,archived)=>{const agent=agents.find(a=>a.id===id);c
 window.toggleSale=async(id,status)=>{const {error}=await db.from('sales').update({status:status==='sold'?'pending':'sold'}).eq('id',id);if(error)toast(error.message,'error');else await load()};window.deleteSale=async id=>{if(!await askConfirm('Delete this sale record?'))return;const {error}=await db.from('sales').delete().eq('id',id);if(error)toast(error.message,'error');else await load()};window.toggleAgent=async(id,active)=>{const agent=agents.find(a=>a.id===id);const action=active?'restore':'remove';if(!await askConfirm(`${action==='remove'?'Remove':'Restore'} ${agent?.name||'this agent'} ${action==='remove'?'from':'to'} the active agent list? Their login will remain, and existing sales/payroll history will be preserved.`))return;const {error}=await db.from('agents').update({active}).eq('id',id);if(error)toast(error.message,'error');else await load()};
 $('soldAt').value=watDate();
 if(SUPABASE_URL.startsWith('YOUR_')){ $('login').disabled=true;showMessage('loginMsg','Setup required: add your Supabase project URL and anon key in index.html, then reload.',true); }
-</script></body></html>
+</script>
+<script>
+/* Add a visible indicator to every labelled form field, including fields rendered later. */
+(function(){
+ function markFieldRequirements(root){
+  (root||document).querySelectorAll('.field label').forEach(function(label){
+   if(label.querySelector('.field-requirement'))return;
+   const field=label.closest('.field');
+   const control=field&&field.querySelector('input:not([type=hidden]),select,textarea');
+   if(!control)return;
+   const required=control.required || control.hasAttribute('aria-required') && control.getAttribute('aria-required')==='true';
+   const badge=document.createElement('span');
+   badge.className='field-requirement '+(required?'required':'optional');
+   badge.textContent=required?'Required':'Optional';
+   label.appendChild(badge);
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){markFieldRequirements();});else markFieldRequirements();
+ new MutationObserver(function(records){records.forEach(function(record){record.addedNodes.forEach(function(node){if(node.nodeType===1){if(node.matches&&node.matches('.field'))markFieldRequirements(node.parentNode||document);else markFieldRequirements(node);}});});}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+</body></html>
