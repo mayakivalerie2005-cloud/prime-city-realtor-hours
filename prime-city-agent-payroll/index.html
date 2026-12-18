@@ -32,6 +32,16 @@ if (!window.supabase) {
 .field label .field-requirement.optional{background:#e5f2e9;color:#397354;}
 .field input:required,.field select:required,.field textarea:required{border-left:3px solid #d98da5;}
  .pc-chat-panel{margin:22px 0}.pc-chat-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.pc-chat-modes{display:flex;gap:7px;flex-wrap:wrap}.pc-chat-modes button{background:#f8e8ee;color:#704b59}.pc-chat-modes button.active{background:#e9b2c4;color:#633b49}.pc-chat-feed{height:340px;overflow:auto;background:#fffafd;border:1px solid #f0dce3;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}.pc-chat-message{max-width:85%;align-self:flex-start;background:#f8e8ee;border-radius:13px;padding:10px 13px}.pc-chat-message.mine{align-self:flex-end;background:#e5f2e9}.pc-chat-by{font-size:10px;color:#806f77;font-weight:800;margin-bottom:5px}.pc-chat-by time{font-weight:500;margin-left:7px}.pc-chat-text{font-size:13px;overflow-wrap:anywhere}.pc-chat-compose{display:flex;gap:9px;margin-top:12px}.pc-chat-compose input,.pc-chat-panel select{flex:1;min-width:0;border:1px solid #ead5dd;border-radius:11px;padding:11px 12px;background:white;color:var(--ink)}.pc-chat-panel .empty{padding:30px 12px}.welcome-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.portal-link{background:#e5f2e9;color:#356b4b}.dashboard-choice{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.dashboard-choice button{flex:1;min-width:220px;padding:18px;text-align:left;background:#fff0f5;color:#704b59;border:1px solid #efd8e1}.dashboard-choice button strong{display:block;font-size:16px}.dashboard-choice button span{display:block;font-size:12px;font-weight:500;margin-top:5px}.application-card{background:#fffafd;border:1px solid #f0dce3;border-radius:14px;padding:16px;margin:12px 0}.application-card select{padding:8px;border:1px solid #ead5dd;border-radius:9px}.signup-fields{display:grid;gap:10px;margin-top:14px}.signup-fields input{width:100%;border:1px solid #ead5dd;border-radius:11px;padding:11px 12px}@media(max-width:560px){.pc-chat-feed{height:300px}.pc-chat-message{max-width:94%}.pc-chat-compose{flex-wrap:wrap}.pc-chat-compose input{flex-basis:100%}}
+/* Smooth workspace loading and view changes */
+#portalLoading{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px;background:#fff8faeF;backdrop-filter:blur(5px);transition:opacity .2s ease}
+#portalLoading.hidden{display:none}
+.portal-loading-card{display:flex;align-items:center;gap:13px;padding:17px 21px;border:1px solid #efd8e1;border-radius:16px;background:#fff;box-shadow:0 12px 38px #563b451c;color:#704654;font-weight:750}
+.portal-spinner{width:22px;height:22px;border:3px solid #f0dce3;border-top-color:#b96d7d;border-radius:50%;animation:pcSpin .7s linear infinite}
+@keyframes pcSpin{to{transform:rotate(360deg)}}
+#dashboardContent,#dashboardChooser,#agentWelcome{transition:opacity .18s ease,transform .18s ease}
+.portal-view-enter{animation:pcViewEnter .22s ease both}
+@keyframes pcViewEnter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head>
 <body>
 <header class="top"><div class="topin"><div class="brand">👑 PRIME CITY REAL ESTATE<small>AGENT MANAGEMENT & PAYROLL</small></div><div class="right"><span class="tag">WAT · 5% COMMISSION</span><button id="logout" class="soft hidden">Sign out</button></div></div></header>
@@ -49,6 +59,7 @@ if (!window.supabase) {
 <section id="tab-payroll" class="panel hidden"><div class="sectionhead"><div><h2>Payroll history</h2><p class="sub">Archived weekly payroll summaries. You can refresh the current week's figures any time before Sunday. Sunday automation refreshes and finalises the full week, then posts the final Discord report.</p></div><button class="primary" id="generatePayroll" type="button">Generate this week now</button></div><div id="payrollTable" class="tablewrap"></div><h2 style="margin-top:24px">Individual agent commission payments</h2><p class="sub">Mark each agent's commission as paid separately. The agent receives a Discord direct message when payment is recorded.</p><div id="payrollAgentPayments" class="tablewrap"></div></section>
 <div id="staffChatMount"></div></div>
 </main>
+<div id="portalLoading" class="hidden" aria-live="polite" aria-busy="true"><div class="portal-loading-card"><span class="portal-spinner" aria-hidden="true"></span><span id="portalLoadingText">Loading your PRIME CITY workspace…</span></div></div>
 <div id="pcToastStack" aria-live="polite" aria-atomic="false"></div>
 <div id="pcDialog" role="presentation"><section class="pc-dialog-card" role="dialog" aria-modal="true" aria-labelledby="pcDialogTitle" aria-describedby="pcDialogText"><h2 id="pcDialogTitle">PRIME CITY</h2><p id="pcDialogText"></p><input id="pcDialogInput" class="hidden"><div class="pc-dialog-actions"><button type="button" class="soft" id="pcDialogCancel">Cancel</button><button type="button" class="primary" id="pcDialogOK">Continue</button></div></section></div>
 <footer class="footer">PRIME CITY REAL ESTATE · Confidential admin dashboard</footer>
@@ -57,6 +68,9 @@ if (!window.supabase) {
 const SUPABASE_URL='https://ujpbjioxnrdnohzlltnt.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_UyPtDgwhBi4JjKtvyrF4lQ_V6I21Hu9';
 const RATE=0.05;let db=null,agents=[],sales=[],payroll=[],payrollAgentRows=[],discordAudit=[],availableTickets=[],myProfile=null,showInactiveAgents=false,showArchivedAgents=false,promotionAssessments=[],reviews=[],rankHistory=[];
+let portalLoadPromise=null;
+const isDiscordLinkPopup=window.name==='primeCityDiscordLinkPopup';
+if(isDiscordLinkPopup)sessionStorage.setItem('primeCityDiscordLinkPending','1');
 const $=id=>document.getElementById(id);const money=n=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Number(n||0));const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function watDate(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function weekBounds(){const today=watDate(),d=new Date(today+'T12:00:00Z'),day=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-day);const start=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+6);return {start,end:d.toISOString().slice(0,10)}}
@@ -92,7 +106,19 @@ const askInput=(message,defaultValue='',options={})=>pcDialog({message,kind:'pro
 function showMessage(id,msg,bad=false){$(id).textContent=msg;$(id).className='message'+(bad?' error':'')}
 function tab(name){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['overview','sales','agents','performance','payroll'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==name))}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
-async function load(){
+function setPortalLoading(active,message='Loading your PRIME CITY workspace…'){
+  const overlay=$('portalLoading');if(!overlay)return;
+  $('portalLoadingText').textContent=message;
+  overlay.classList.toggle('hidden',!active);
+  document.body.setAttribute('aria-busy',active?'true':'false');
+}
+function load(){
+  if(portalLoadPromise)return portalLoadPromise;
+  setPortalLoading(true);
+  portalLoadPromise=(async()=>{try{return await performLoad();}finally{setPortalLoading(false);portalLoadPromise=null;}})();
+  return portalLoadPromise;
+}
+async function performLoad(){
   if(!db) return;
 
   // Get the currently authenticated user first.
@@ -335,12 +361,22 @@ $('signupForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySele
  else showMessage('loginMsg','Account created. Check your email to verify the address, then sign in once to submit your application. Management approval is required before portal access.');
  e.target.reset();e.target.classList.add('hidden');
  }catch(err){showMessage('loginMsg',err.message||'Could not submit application.',true);}finally{b.disabled=false;}};
-$('enterAdmin').onclick=()=>{dashboardMode='admin';load().catch(e=>toast(e.message,'error'));};
-$('enterAgent').onclick=()=>{dashboardMode='agent';load().catch(e=>toast(e.message,'error'));};
-$('switchDashboard').onclick=()=>{dashboardMode='choose';$('dashboardContent').classList.add('hidden');$('dashboardChooser').classList.remove('hidden');};
+$('enterAdmin').onclick=()=>{dashboardMode='admin';$('dashboardChooser').classList.add('hidden');$('dashboardContent').classList.remove('hidden');$('dashboardContent').classList.add('portal-view-enter');load().catch(e=>toast(e.message,'error'));};
+$('enterAgent').onclick=()=>{dashboardMode='agent';$('dashboardChooser').classList.add('hidden');$('dashboardContent').classList.remove('hidden');$('dashboardContent').classList.add('portal-view-enter');load().catch(e=>toast(e.message,'error'));};
+$('switchDashboard').onclick=()=>{dashboardMode='choose';$('dashboardContent').classList.add('hidden');$('dashboardChooser').classList.remove('hidden');$('dashboardChooser').classList.add('portal-view-enter');};
 $('login').onclick=async()=>{const button=$('login');button.disabled=true;showMessage('loginMsg','Signing in…');try{if(!db?.auth)throw new Error('The secure sign-in service has not loaded. Refresh the page or try another browser/network.');const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;}catch(err){showMessage('loginMsg',err.message||'Sign-in failed. Please try again.',true);toast(err.message||'Sign-in failed.','error');}finally{button.disabled=false;}};
 $('logout').onclick=()=>{dashboardMode='choose';db.auth.signOut();};if(!window.supabase?.createClient){$('login').disabled=true;showMessage('loginMsg','The sign-in library could not load. Check your internet connection or browser content blocker, then refresh this page.',true);}else{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}
-db.auth.onAuthStateChange((_event,session)=>{const yes=!!session;$('loginView').classList.toggle('hidden',yes);$('app').classList.toggle('hidden',!yes);$('logout').classList.toggle('hidden',!yes);if(yes)load().catch(e=>toast(e.message,'error'))});
+db.auth.onAuthStateChange((event,session)=>{
+ const yes=!!session;
+ $('loginView').classList.toggle('hidden',yes);
+ $('app').classList.toggle('hidden',!yes);
+ $('logout').classList.toggle('hidden',!yes);
+ if(event==='SIGNED_OUT'){setPortalLoading(false);dashboardMode='choose';return;}
+ // Token refreshes do not change permissions or dashboard data.
+ if(yes&&(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='USER_UPDATED')){
+  load().catch(e=>{setPortalLoading(false);toast(e.message,'error');});
+ }
+});
 $('refresh').onclick=()=>load().catch(e=>toast(e.message));$('toggleInactive').onclick=()=>{showInactiveAgents=!showInactiveAgents;showArchivedAgents=false;render();};$('toggleArchived').onclick=()=>{showArchivedAgents=!showArchivedAgents;render();};
 $('agentForm').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('button[type=submit]');button.disabled=true;showMessage('agentMsg','Creating agent record…');try{const {data:agent,error:agentError}=await db.from('agents').insert({name:$('agentName').value.trim(),contact:$('agentContact').value.trim()||null,rank:$('agentRank').value}).select('id,name,rank').single();if(agentError)throw agentError;showMessage('agentMsg','Creating secure employee login…');const {data:result,error:functionError}=await db.functions.invoke('create-agent-account',{body:{email:$('agentEmail').value.trim(),password:$('agentPassword').value,agent_id:agent.id}});if(functionError||!result?.success){await db.from('agents').delete().eq('id',agent.id);throw new Error(result?.error||functionError?.message||'Could not create employee login.');}e.target.reset();showMessage('agentMsg',`Agent ${agent.name} and login created successfully. Give the employee their email and temporary password securely.`);await load();}catch(err){showMessage('agentMsg',err.message||'Something went wrong.',true);}finally{button.disabled=false;}};
 window.reviewAgentApplication=async(id,approve)=>{
@@ -419,7 +455,44 @@ async function processPendingDiscordUnlink(){
   toast('Discord unlink is still pending: '+(err.message||'Please contact management.'),'error');
  }
 }
-window.startDiscordLink=async()=>{try{showMessage('discordLinkMsg','Opening Discord authorisation…');sessionStorage.setItem('primeCityDiscordLinkPending','1');const {data,error}=await db.auth.linkIdentity({provider:'discord',options:{redirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');window.location.assign(data.url);}catch(err){sessionStorage.removeItem('primeCityDiscordLinkPending');showMessage('discordLinkMsg',err.message||'Could not start Discord linking.',true);}};
+window.startDiscordLink=async()=>{
+ const popup=window.open('about:blank','primeCityDiscordLinkPopup','popup=yes,width=520,height=720,resizable=yes,scrollbars=yes');
+ try{
+  showMessage('discordLinkMsg','Opening secure Discord authorisation…');
+  if(!popup){
+   sessionStorage.setItem('primeCityDiscordLinkPending','1');
+   const {data,error}=await db.auth.linkIdentity({provider:'discord',options:{redirectTo:window.location.origin+window.location.pathname}});
+   if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');
+   window.location.assign(data.url);return;
+  }
+  const {data,error}=await db.auth.linkIdentity({provider:'discord',options:{redirectTo:window.location.origin+window.location.pathname,skipBrowserRedirect:true}});
+  if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');
+  popup.location.href=data.url;
+  showMessage('discordLinkMsg','Complete authorisation in the Discord window. PRIME CITY will stay open.');
+  const agentId=myProfile?.agent_id;if(!agentId)return;
+  let linked=false;
+  for(let attempt=0;attempt<90;attempt++){
+   await new Promise(resolve=>setTimeout(resolve,1000));
+   const {data:check,error:checkError}=await db.from('agents').select('discord_user_id').eq('id',agentId).maybeSingle();
+   if(checkError)throw checkError;
+   if(check?.discord_user_id){linked=true;break;}
+   if(popup.closed&&attempt>8)break;
+  }
+  if(linked){
+   if(!popup.closed)popup.close();
+   showMessage('discordLinkMsg','Discord account linked successfully.');
+   toast('Discord account linked successfully.');
+   await load();
+  }else if(!popup.closed){
+   showMessage('discordLinkMsg','Finish authorisation in the Discord window. PRIME CITY will remain open.');
+  }else{
+   showMessage('discordLinkMsg','The Discord window closed before the link was confirmed. Refresh the portal to check the account status.',true);
+  }
+ }catch(err){
+  if(popup&&!popup.closed)popup.close();
+  showMessage('discordLinkMsg',err.message||'Could not start Discord linking.',true);
+ }
+};
 let discordLinkCompletionPromise=null;
 async function completeDiscordLinkIfPending(){
  if(discordLinkCompletionPromise)return discordLinkCompletionPromise;
@@ -458,6 +531,7 @@ async function completeDiscordLinkIfPending(){
     if(!error&&data?.success){
      sessionStorage.removeItem('primeCityDiscordLinkPending');
      showMessage('discordLinkMsg','Discord account linked successfully.');
+     if(isDiscordLinkPopup&&window.opener){window.opener.postMessage({type:'PRIME_CITY_DISCORD_LINKED'},window.location.origin);window.close();}
      return;
     }
 
