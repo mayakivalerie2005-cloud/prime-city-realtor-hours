@@ -91,7 +91,7 @@ function weekBounds(){const today=watDate(),d=new Date(today+'T12:00:00Z'),day=(
 function inWeek(s){const w=weekBounds();return s>=w.start&&s<=w.end}
 const RANK_LIMITS={"Junior Estate Agent":2,"Estate Agent":3,"Senior Estate Agent":4};
 const RANKS=["Junior Estate Agent","Estate Agent","Senior Estate Agent","Head of Real Estate"];
-let dashboardMode='choose',currentUserEmail='';
+let dashboardMode=sessionStorage.getItem('primeCityPayrollWorkspace')||'choose',currentUserEmail='';
 function rankOptions(selected){return RANKS.map(r=>`<option value="${r}" ${r===selected?'selected':''}>${r}</option>`).join('')}
 
 function toast(message,type='success'){
@@ -408,18 +408,18 @@ $('signupForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySele
  else showMessage('loginMsg','Account created. Check your email to verify the address, then sign in once to submit your application. Management approval is required before portal access.');
  e.target.reset();e.target.classList.add('hidden');
  }catch(err){showMessage('loginMsg',err.message||'Could not submit application.',true);}finally{b.disabled=false;}};
-async function changePayrollWorkspace(mode){dashboardMode=mode;$('dashboardChooser').classList.add('hidden');$('dashboardContent').classList.remove('hidden');$('dashboardContent').classList.add('portal-view-enter');const pending=portalLoadPromise;if(pending)await pending.catch(()=>{});await load();tab(mode==='agent'?'agenthome':'overview');}
+async function changePayrollWorkspace(mode){dashboardMode=mode;sessionStorage.setItem('primeCityPayrollWorkspace',mode);$('dashboardChooser').classList.add('hidden');$('dashboardContent').classList.remove('hidden');$('dashboardContent').classList.add('portal-view-enter');const pending=portalLoadPromise;if(pending)await pending.catch(()=>{});await load();tab(mode==='agent'?'agenthome':'overview');}
 $('enterAdmin').onclick=()=>changePayrollWorkspace('admin').catch(e=>toast(e.message,'error'));
 $('enterAgent').onclick=()=>changePayrollWorkspace('agent').catch(e=>toast(e.message,'error'));
-$('switchDashboard').onclick=()=>{dashboardMode='choose';$('dashboardContent').classList.add('hidden');$('dashboardChooser').classList.remove('hidden');$('dashboardChooser').classList.add('portal-view-enter');};
+$('switchDashboard').onclick=()=>{dashboardMode='choose';sessionStorage.removeItem('primeCityPayrollWorkspace');$('dashboardContent').classList.add('hidden');$('dashboardChooser').classList.remove('hidden');$('dashboardChooser').classList.add('portal-view-enter');};
 $('login').onclick=async()=>{const button=$('login');button.disabled=true;showMessage('loginMsg','Signing in…');try{if(!db?.auth)throw new Error('The secure sign-in service has not loaded. Refresh the page or try another browser/network.');const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;}catch(err){showMessage('loginMsg',err.message||'Sign-in failed. Please try again.',true);toast(err.message||'Sign-in failed.','error');}finally{button.disabled=false;}};
-$('logout').onclick=()=>{dashboardMode='choose';db.auth.signOut();};if(!window.supabase?.createClient){$('login').disabled=true;showMessage('loginMsg','The sign-in library could not load. Check your internet connection or browser content blocker, then refresh this page.',true);}else{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}
+$('logout').onclick=()=>{dashboardMode='choose';sessionStorage.removeItem('primeCityPayrollWorkspace');db.auth.signOut();};if(!window.supabase?.createClient){$('login').disabled=true;showMessage('loginMsg','The sign-in library could not load. Check your internet connection or browser content blocker, then refresh this page.',true);}else{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}
 db.auth.onAuthStateChange((event,session)=>{
  const yes=!!session;
  $('loginView').classList.toggle('hidden',yes);
  $('app').classList.toggle('hidden',!yes);
  $('logout').classList.toggle('hidden',!yes);
- if(event==='SIGNED_OUT'){setPortalLoading(false);dashboardMode='choose';return;}
+ if(event==='SIGNED_OUT'){setPortalLoading(false);dashboardMode='choose';sessionStorage.removeItem('primeCityPayrollWorkspace');return;}
  // Token refreshes do not change permissions or dashboard data.
  if(yes&&(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='USER_UPDATED')){
   load().catch(e=>{setPortalLoading(false);toast(e.message,'error');});
