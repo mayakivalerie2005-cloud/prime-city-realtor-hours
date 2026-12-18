@@ -122,8 +122,10 @@ function tab(name){
  const panelTabs=['overview','approvals','sales','agents','performance','payroll','staffchat','rankguide'];
  document.querySelectorAll('.tabs [data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));
  panelTabs.forEach(key=>{const panel=$('tab-'+key);if(panel)panel.classList.toggle('hidden',key!==name)});
- if(dashboardMode==='agent')$('agentWelcome').classList.toggle('hidden',name!=='agenthome');
- else $('agentWelcome').classList.add('hidden');
+ // Agent accounts always use the personal dashboard, even though they do not
+ // need to choose a workspace. Admin accounts use it only after choosing Agent.
+ const isAgentWorkspace=!!myProfile&&(myProfile.role==='agent'||(myProfile.role==='admin'&&dashboardMode==='agent'));
+ $('agentWelcome').classList.toggle('hidden',!(isAgentWorkspace&&name==='agenthome'));
 }
 document.querySelectorAll('.tabs [data-tab]').forEach(button=>button.addEventListener('click',()=>tab(button.dataset.tab)));
 
