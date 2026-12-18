@@ -270,9 +270,9 @@ async function performLoad(){
     $('switchDashboard').classList.toggle('hidden',profile.role!=='admin');
     sales = s.data;
     payroll = p.data; promotionAssessments=assessmentRows.data||[];
-    $('discordLinkNotice').textContent = a.data.discord_user_id ? 'Discord account linked · ' + a.data.discord_user_id : 'Discord account: not linked';
-    $('linkDiscord').disabled=!!a.data.discord_user_id;
-    $('linkDiscord').textContent=a.data.discord_user_id?'Discord Account Linked':'Link Discord Account';
+    $('discordLinkNotice').textContent = a.data.discord_user_id ? 'Discord ID saved · ' + a.data.discord_user_id + ' · OAuth identity must be verified.' : 'Discord account: not linked';
+    $('linkDiscord').disabled=false;
+    $('linkDiscord').textContent=a.data.discord_user_id?'Verify / Relink Discord OAuth':'Link Discord Account';
 
     $('adminTabs').classList.add('hidden');
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.add('hidden'));
@@ -344,7 +344,7 @@ $('overviewTable').innerHTML=totals.length?table(['Agent','Properties sold','Tot
 $('salesTable').innerHTML=sales.length?table(['Date sold','Agent','Property','Amount','Status','Action'],sales.map(s=>[s.sold_at,esc(s.agents?.name||'Unknown'),esc(s.property_ref),money(s.amount),`<span class="pill ${s.status==='pending'?'pending':''}">${s.status.toUpperCase()}</span>`,`<button class="danger" onclick="deleteSale('${s.id}')">Delete</button>`])):'<div class="empty">No sales recorded yet.</div>';
 const pendingSales=sales.filter(s=>s.status==='pending');
 $('approvalSalesTable').innerHTML=pendingSales.length?table(['Date sold','Agent','Property','Amount','Decision'],pendingSales.map(s=>[s.sold_at,esc(s.agents?.name||'Unknown'),esc(s.property_ref),money(s.amount),`<button class="primary" onclick="toggleSale('${s.id}','pending')">Approve sale</button> <button class="danger" onclick="deleteSale('${s.id}')">Reject / delete</button>`])):'<div class="empty">No pending sales.</div>';
-const visibleAgents=agents.filter(a=>showArchivedAgents?!!a.deleted_at:!a.deleted_at&&(showInactiveAgents||a.active));$('agentsTable').innerHTML=visibleAgents.length?table(['Agent','Rank / daily limit','Login email','Contact','Discord account','Status','Action'],visibleAgents.map(a=>[esc(a.name),a.deleted_at?'—':`<select aria-label="Rank for ${esc(a.name)}" onchange="updateAgentRank('${a.id}',this.value)">${rankOptions(a.rank||'Estate Agent')}</select><small style="display:block;color:var(--muted)">${a.deleted_at?'Archived':`Max ${RANK_LIMITS[a.rank||'Estate Agent']} sold/day`}</small>`,esc(a.login_email||'Not linked yet'),esc(a.contact||'—'),(a.discord_user_id?'<span class="pill">LINKED</span>':'<span class="pill pending">NOT LINKED</span>')+'<div style="margin-top:6px"><button class="soft" onclick="manageDiscordId(\''+a.id+'\')">'+(a.discord_user_id?'Change ID':'Add ID')+'</button> '+(a.discord_user_id?'<button class="soft" onclick="clearDiscordId(\''+a.id+'\')">Unlink</button>':'')+'</div>',a.deleted_at?'<span class="pill pending">ARCHIVED</span>':a.active?'<span class="pill">ACTIVE</span>':'INACTIVE',a.deleted_at?`<button class="soft" onclick="archiveAgent('${a.id}',false)">Restore from archive</button> <button class="danger" onclick="permanentlyDeleteAgent('${a.id}')">Permanently delete</button>`:`<button class="soft" onclick="toggleAgent('${a.id}',${!a.active})">${a.active?'Remove from active list':'Restore agent'}</button> <button class="danger" onclick="archiveAgent('${a.id}',true)">Delete / archive</button> <button class="danger" onclick="permanentlyDeleteAgent('${a.id}')">Permanently delete</button> <button class="soft" onclick="resetAgentPassword('${a.id}','${esc(a.name).replace(/'/g, '&#39;')}')">Reset password</button>`])):'<div class="empty">No agents to show in this view.</div>';$('toggleInactive').textContent=showInactiveAgents?'Hide inactive agents':'Show inactive agents';$('toggleArchived').textContent=showArchivedAgents?'Show normal agents':'Show archived agents';$('toggleInactive').classList.toggle('hidden',showArchivedAgents);
+const visibleAgents=agents.filter(a=>showArchivedAgents?!!a.deleted_at:!a.deleted_at&&(showInactiveAgents||a.active));$('agentsTable').innerHTML=visibleAgents.length?table(['Agent','Rank / daily limit','Login email','Contact','Discord account','Status','Action'],visibleAgents.map(a=>[esc(a.name),a.deleted_at?'—':`<select aria-label="Rank for ${esc(a.name)}" onchange="updateAgentRank('${a.id}',this.value)">${rankOptions(a.rank||'Estate Agent')}</select><small style="display:block;color:var(--muted)">${a.deleted_at?'Archived':`Max ${RANK_LIMITS[a.rank||'Estate Agent']} sold/day`}</small>`,esc(a.login_email||'Not linked yet'),esc(a.contact||'—'),(a.discord_user_id?'<span class="pill pending">ID SAVED · OAUTH UNVERIFIED</span>':'<span class="pill pending">NOT LINKED</span>')+'<div style="margin-top:6px"><button class="soft" onclick="manageDiscordId(\''+a.id+'\')">'+(a.discord_user_id?'Change ID':'Add ID')+'</button> '+(a.discord_user_id?'<button class="soft" onclick="clearDiscordId(\''+a.id+'\')">Unlink</button>':'')+'</div>',a.deleted_at?'<span class="pill pending">ARCHIVED</span>':a.active?'<span class="pill">ACTIVE</span>':'INACTIVE',a.deleted_at?`<button class="soft" onclick="archiveAgent('${a.id}',false)">Restore from archive</button> <button class="danger" onclick="permanentlyDeleteAgent('${a.id}')">Permanently delete</button>`:`<button class="soft" onclick="toggleAgent('${a.id}',${!a.active})">${a.active?'Remove from active list':'Restore agent'}</button> <button class="danger" onclick="archiveAgent('${a.id}',true)">Delete / archive</button> <button class="danger" onclick="permanentlyDeleteAgent('${a.id}')">Permanently delete</button> <button class="soft" onclick="resetAgentPassword('${a.id}','${esc(a.name).replace(/'/g, '&#39;')}')">Reset password</button>`])):'<div class="empty">No agents to show in this view.</div>';$('toggleInactive').textContent=showInactiveAgents?'Hide inactive agents':'Show inactive agents';$('toggleArchived').textContent=showArchivedAgents?'Show normal agents':'Show archived agents';$('toggleInactive').classList.toggle('hidden',showArchivedAgents);
 $('discordAuditTable').innerHTML=discordAudit.length?table(['Date / time','Agent','Action','Previous Discord ID','New Discord ID','Admin user ID'],discordAudit.map(x=>[new Date(x.created_at).toLocaleString(),esc(x.agent_name||x.agent_id),esc(x.action).toUpperCase(),esc(x.old_discord_user_id||'—'),esc(x.new_discord_user_id||'—'),esc(x.actor_user_id)])):'<div class="empty">No management Discord changes recorded yet.</div>';
 $('payrollTable').innerHTML=payroll.length?table(['Week','Properties sold','Sales total','Commission total','Created'],payroll.map(p=>[`${p.week_start} – ${p.week_end}`,p.properties_sold,money(p.sales_total),`<span class="commission">${money(p.commission_total)}</span>`,new Date(p.created_at).toLocaleString()])):'<div class="empty">No payroll reports archived yet. Your first report will be generated on Sunday at 8 PM WAT.</div>';
 $('payrollAgentPayments').innerHTML=payrollAgentRows.length?table(['Agent','Week','Properties sold','Sales total','5% commission','Payment status','Paid date','Action'],payrollAgentRows.map(r=>[esc(r.agents?.name||'Unknown agent'),`${r.week_start} – ${r.week_end}`,r.properties_sold,money(r.sales_total),`<span class="commission">${money(r.commission_total)}</span>`,r.payment_status==='paid'?'<span class="pill">PAID</span>':'<span class="pill pending">UNPAID</span>',r.paid_at?new Date(r.paid_at).toLocaleString():'—',r.payment_status==='paid'?`<button class="soft" onclick="markCommissionUnpaid('${r.id}')">Mark as unpaid</button>`:`<button class="primary" onclick="markCommissionPaid('${r.id}')">Mark as paid</button>`])):'<div class="empty">No individual agent payroll rows have been generated yet.</div>';
@@ -474,24 +474,23 @@ window.startDiscordLink=async()=>{
   if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');
   popup.location.href=data.url;
   showMessage('discordLinkMsg','Complete authorisation in the Discord window. PRIME CITY will stay open.');
-  const agentId=myProfile?.agent_id;if(!agentId)return;
-  let linked=false;
-  for(let attempt=0;attempt<90;attempt++){
-   await new Promise(resolve=>setTimeout(resolve,1000));
-   const {data:check,error:checkError}=await db.from('agents').select('discord_user_id').eq('id',agentId).maybeSingle();
-   if(checkError)throw checkError;
-   if(check?.discord_user_id){linked=true;break;}
-   if(popup.closed&&attempt>8)break;
-  }
+  const linked=await new Promise(resolve=>{
+   let settled=false;
+   const finish=value=>{if(settled)return;settled=true;clearInterval(closedCheck);clearTimeout(timeout);window.removeEventListener('message',onMessage);resolve(value);};
+   const onMessage=event=>{if(event.origin===window.location.origin&&event.source===popup&&event.data?.type==='PRIME_CITY_DISCORD_LINKED')finish(true);};
+   window.addEventListener('message',onMessage);
+   const closedCheck=setInterval(()=>{if(popup.closed)finish(false);},500);
+   const timeout=setTimeout(()=>finish(false),90000);
+  });
   if(linked){
    if(!popup.closed)popup.close();
-   showMessage('discordLinkMsg','Discord account linked successfully.');
-   toast('Discord account linked successfully.');
+   showMessage('discordLinkMsg','Discord OAuth identity verified and linked successfully.');
+   toast('Discord OAuth identity verified and linked.');
    await load();
   }else if(!popup.closed){
-   showMessage('discordLinkMsg','Finish authorisation in the Discord window. PRIME CITY will remain open.');
+   showMessage('discordLinkMsg','Discord authorisation timed out. Check the popup and try again.',true);
   }else{
-   showMessage('discordLinkMsg','The Discord window closed before the link was confirmed. Refresh the portal to check the account status.',true);
+   showMessage('discordLinkMsg','Discord authorisation ended without a verified link. No success was assumed; check the message in the authorisation window.',true);
   }
  }catch(err){
   if(popup&&!popup.closed)popup.close();
@@ -506,25 +505,15 @@ async function completeDiscordLinkIfPending(){
   try{
    if(sessionStorage.getItem('primeCityDiscordLinkPending')!=='1')return;
 
-   // Never overwrite or re-process a Discord ID already added by management.
-   if(myProfile?.agent_id){
-    const {data:linkedAgent,error:linkedAgentError}=await db.from('agents').select('discord_user_id').eq('id',myProfile.agent_id).maybeSingle();
-    if(linkedAgentError)throw linkedAgentError;
-    if(linkedAgent?.discord_user_id){
-     sessionStorage.removeItem('primeCityDiscordLinkPending');
-     showMessage('discordLinkMsg','A Discord account is already linked to this agent record. The existing management link has been left untouched.');
-     return;
-    }
-   }
-
-   // Supabase completes the OAuth callback asynchronously. Wait for the
-   // Discord identity to appear on the authenticated user before calling
-   // the server-side linker.
+   // An existing agent Discord ID is not proof of an Auth identity.
+   // Always check the actual Supabase identities. The server-side function
+   // compares the OAuth Discord ID with the saved agent ID and refuses
+   // to overwrite a different account.
    let identitySeen=false;
-   for(let attempt=0;attempt<12;attempt++){
-    const {data,error}=await db.auth.getUser();
-    if(!error&&data?.user){
-     identitySeen=(data.user.identities||[]).some(identity=>identity.provider==='discord'&&identity.provider_id);
+   for(let attempt=0;attempt<16;attempt++){
+    const {data,error}=await db.auth.getUserIdentities();
+    if(!error&&data?.identities){
+     identitySeen=data.identities.some(identity=>identity.provider==='discord');
      if(identitySeen)break;
     }
     await pause(750);
@@ -535,7 +524,7 @@ async function completeDiscordLinkIfPending(){
     const {data,error}=await db.functions.invoke('link-discord-identity',{body:{}});
     if(!error&&data?.success){
      sessionStorage.removeItem('primeCityDiscordLinkPending');
-     showMessage('discordLinkMsg','Discord account linked successfully.');
+     showMessage('discordLinkMsg','Discord OAuth identity verified and linked successfully.');
      if(isDiscordLinkPopup&&window.opener){window.opener.postMessage({type:'PRIME_CITY_DISCORD_LINKED'},window.location.origin);window.close();}
      return;
     }
