@@ -34,71 +34,107 @@ jobs:
 
           const guide = fs.readFileSync('property-creation-guide.md', 'utf8').trim();
 
-          function tableToBullets(block) {
-            const lines = block.trim().split(/\\r?\\n/);
-            if (lines.length < 2 || !lines[0].includes('|')) return block;
+          function convertTables(text) {
+            const lines = text.replace(/\r\n/g, '\n').split('\n');
+            const out = [];
 
-            const cells = line => line.split('|').map(x => x.trim()).filter(Boolean);
-            const headers = cells(lines[0]);
-            const rows = lines.slice(2).filter(x => x.includes('|'));
-
-            return rows.map(row => {
-              const values = cells(row);
-              return '• ' + values.map((value, i) =>
-                '**' + (headers[i] || 'Item') + ':** ' + value
-              ).join('  |  ');
-            }).join('\\n');
+            for (let i = 0; i < lines.length; i++) {
+              if (lines[i].trim().startsWith('|') && i + 1 < lines.length &&
+                  /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i + 1])) {
+                const cells = line => line.split('|').map(v => v.trim()).filter(Boolean);
+                const headers = cells(lines[i]);
+                i += 2; // Skip header and Markdown separator.
+                while (i < lines.length && lines[i].trim().startsWith('|')) {
+                  const values = cells(lines[i]);
+                  out.push('• ' + values.map((value, n) =>
+                    '**' + (headers[n] || 'Item') + ':** ' + value
+                  ).join('  |  '));
+                  i++;
+                }
+                i--;
+              } else {
+                out.push(lines[i]);
+              }
+            }
+            return out.join('\n');
           }
 
-          function formatMarkdown(text) {
-            return text
-              .replace(/^\\|.*\\|$/gm, (line, offset, whole) => line)
-              .replace(/(^\\|.*\\|\\n\\|[\\s:|-]+\\|\\n(?:\\|.*\\|\\n?)*)/gm, tableToBullets)
-              .replace(/^###?\\s+/gm, '**')
-              .replace(/^\\*\\*(.+)\\*\\*$/gm, '**$1**')
-              .replace(/^---+$/gm, '')
+          function cleanMarkdown(text) {
+            return convertTables(text)
+              .replace(/^####?\s+(.+)$/gm, '**$1**')
+              .replace(/^---+\s*$/gm, '')
+              .replace(/^\s*>\s?/gm, '')
+              .replace(/\n{3,}/g, '\n\n')
               .trim();
           }
 
+          function splitText(text, limit = 3400) {
+            const pieces = [];
+            let remaining = text.trim();
+
+            while (remaining.length > limit) {
+              let cut = remaining.lastIndexOf('\n\n', limit);
+              if (cut < Math.floor(limit * 0.5)) cut = remaining.lastIndexOf('\n', limit);
+              if (cut < Math.floor(limit * 0.5)) cut = limit;
+
+              pieces.push(remaining.slice(0, cut).trim());
+              remaining = remaining.slice(cut).trim();
+            }
+
+            if (remaining) pieces.push(remaining);
+            return pieces;
+          }
+
           function makeEmbeds(markdown) {
-            const sections = markdown
-              .split(/(?=^##?\\s)/m)
-              .map(s => s.trim())
+            const normalized = markdown.replace(/\r\n/g, '\n').trim();
+            const sections = normalized
+              .split(/(?=^#{1,2}\s)/m)
+              .map(section => section.trim())
               .filter(Boolean);
 
             const embeds = [];
+
             for (const section of sections) {
-              const lines = section.split(/\\r?\\n/);
-              let title = lines[0].replace(/^#+\\s*/, '').replace(/\\*\\*/g, '').trim();
-              let body = lines.slice(1).join('\\n').trim();
-              body = formatMarkdown(body);
+              const lines = section.split('\n');
+              const title = lines[0].replace(/^#{1,2}\s*/, '').replace(/\*\*/g, '').trim();
+              const body = cleanMarkdown(lines.slice(1).join('\n')) || ' ';
+              const parts = splitText(body);
 
-              if (!body) body = ' ';
-
-              // Discord embed descriptions are limited to 4,096 characters.
-              while (body.length > 3900) {
-                let cut = body.lastIndexOf('\\n', 3900);
-                if (cut < 1500) cut = 3900;
+              parts.forEach((part, index) => {
                 embeds.push({
-                  title: title.slice(0, 256),
-                  description: body.slice(0, cut).trim(),
-                  color: 0xE91E8C
+                  title: (index === 0 ? title : title + ' (continued)').slice(0, 256),
+                  description: part.slice(0, 4096),
+                  color: 0xE91E8C,
+                  footer: { text: 'PRIME CITY REAL ESTATE | INTERNAL STAFF GUIDE' }
                 });
-                body = body.slice(cut).trim();
-                title = title + ' (continued)';
-              }
-
-              embeds.push({
-                title: title.slice(0, 256),
-                description: body.slice(0, 4096),
-                color: 0xE91E8C
               });
             }
 
-            return embeds.map((embed, index) => ({
-              ...embed,
-              footer: { text: 'PRIME CITY REAL ESTATE | INTERNAL STAFF GUIDE' }
-            }));
+            if (!embeds.length) throw new Error('The guide did not produce any embeds.');
+            return embeds;
+          }
+
+          function makeBatches(embeds) {
+            const batches = [];
+            let batch = [];
+            let chars = 0;
+
+            for (const embed of embeds) {
+              const size = (embed.title || '').length + (embed.description || '').length +
+                (embed.footer?.text || '').length;
+
+              if (batch.length && (batch.length >= 10 || chars + size > 5800)) {
+                batches.push(batch);
+                batch = [];
+                chars = 0;
+              }
+
+              batch.push(embed);
+              chars += size;
+            }
+
+            if (batch.length) batches.push(batch);
+            return batches;
           }
 
           function send(url, method, body) {
@@ -134,10 +170,8 @@ jobs:
 
           async function main() {
             const embeds = makeEmbeds(guide);
-            const batches = [];
-            for (let i = 0; i < embeds.length; i += 10) {
-              batches.push(embeds.slice(i, i + 10));
-            }
+            const batches = makeBatches(embeds);
+            console.log(`Prepared ${embeds.length} embeds across ${batches.length} Discord messages.`);
 
             // Persist Discord message IDs in the repository so later runs edit the same posts.
             const statePath = 'state/property-guide-message-ids.json';
