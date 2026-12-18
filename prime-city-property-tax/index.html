@@ -8,7 +8,7 @@
 .field label .field-requirement.required{background:#f9e1e2;color:#a94755;}
 .field label .field-requirement.optional{background:#e5f2e9;color:#397354;}
 .field input:required,.field select:required,.field textarea:required{border-left:3px solid #d98da5;}
-.pc-chat-panel{margin:22px 0}.pc-chat-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.pc-chat-modes{display:flex;gap:7px;flex-wrap:wrap}.pc-chat-modes button{background:#f8e8ee;color:#704b59}.pc-chat-modes button.active{background:#e9b2c4;color:#633b49}.pc-chat-feed{height:340px;overflow:auto;background:#fffafd;border:1px solid #f0dce3;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}.pc-chat-message{max-width:85%;align-self:flex-start;background:#f8e8ee;border-radius:13px;padding:10px 13px}.pc-chat-message.mine{align-self:flex-end;background:#e5f2e9}.pc-chat-by{font-size:10px;color:#806f77;font-weight:800;margin-bottom:5px}.pc-chat-by time{font-weight:500;margin-left:7px}.pc-chat-text{font-size:13px;overflow-wrap:anywhere}.pc-chat-compose{display:flex;gap:9px;margin-top:12px}.pc-chat-compose input,.pc-chat-panel select{flex:1;min-width:0;border:1px solid #ead5dd;border-radius:11px;padding:11px 12px;background:white;color:var(--ink)}.pc-chat-panel .empty{padding:30px 12px}.welcome-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.portal-link{background:#e5f2e9;color:#356b4b;text-decoration:none;padding:10px 14px;border-radius:12px;font-weight:700}@media(max-width:560px){.pc-chat-feed{height:300px}.pc-chat-message{max-width:94%}.pc-chat-compose{flex-wrap:wrap}.pc-chat-compose input{flex-basis:100%}}
+.pc-chat-panel{margin:22px 0}.pc-chat-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.pc-chat-modes{display:flex;gap:7px;flex-wrap:wrap}.pc-chat-modes button{background:#f8e8ee;color:#704b59}.pc-chat-modes button.active{background:#e9b2c4;color:#633b49}.pc-chat-feed{height:340px;overflow:auto;background:#fffafd;border:1px solid #f0dce3;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}.pc-chat-message{max-width:85%;align-self:flex-start;background:#f8e8ee;border-radius:13px;padding:10px 13px}.pc-chat-message.mine{align-self:flex-end;background:#e5f2e9}.pc-chat-by{font-size:10px;color:#806f77;font-weight:800;margin-bottom:5px}.pc-chat-by time{font-weight:500;margin-left:7px}.pc-chat-text{font-size:13px;overflow-wrap:anywhere}.pc-chat-compose{display:flex;gap:9px;margin-top:12px}.pc-chat-compose input,.pc-chat-panel select{flex:1;min-width:0;border:1px solid #ead5dd;border-radius:11px;padding:11px 12px;background:white;color:var(--ink)}.pc-chat-panel .empty{padding:30px 12px}.welcome-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.portal-link{background:#e5f2e9;color:#356b4b;text-decoration:none;padding:10px 14px;border-radius:12px;font-weight:700}.dashboard-choice{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.dashboard-choice button{flex:1;min-width:220px;padding:18px;text-align:left;background:#fff0f5;color:#704b59;border:1px solid #efd8e1}.dashboard-choice button strong{display:block;font-size:16px}.dashboard-choice button span{display:block;font-size:12px;font-weight:500;margin-top:5px}#propertyDashboardWorkspace,#propertyDashboardChooser{transition:opacity .18s ease,transform .18s ease}.portal-view-enter{animation:pcTaxViewEnter .22s ease both}@media(max-width:560px){.pc-chat-feed{height:300px}.pc-chat-message{max-width:94%}.pc-chat-compose{flex-wrap:wrap}.pc-chat-compose input{flex-basis:100%}}
 /* Consistent PRIME CITY loading experience */
 #portalLoading{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px;background:#fff8faeF;backdrop-filter:blur(5px);transition:opacity .2s ease}
 #portalLoading.hidden{display:none}
@@ -24,11 +24,11 @@
 <main id="loginView" class="wrap login"><section class="panel"><h2>Staff sign in</h2><p class="sub">Use your existing PRIME CITY payroll login. No separate account is needed.</p><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field" style="margin-top:10px"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div><button id="login" class="primary" style="width:100%;margin-top:14px">Sign in</button><p id="loginMsg" class="msg"></p></section></main>
 <main id="app" class="wrap hidden">
 <section id="propertyDashboardChooser" class="panel hidden">
- <h2>Choose your Property &amp; Tax workspace</h2>
- <p class="sub">This login has both Administrator and Head of Real Estate access. Choose the workspace you want to use.</p>
+ <h2>Choose your PRIME CITY workspace</h2>
+ <p class="sub">Your account has both administrator and Head of Real Estate access. Choose which dashboard you want to enter.</p>
  <div class="dashboard-choice">
-  <button type="button" id="enterPropertyAdmin"><strong>Administrator Dashboard</strong><span>Full property register, tax controls, staff roles, records and management settings.</span></button>
-  <button type="button" id="enterPropertyAgent"><strong>Head of Real Estate Dashboard</strong><span>Manage property operations, appointments, assigned work and authorised approvals.</span></button>
+  <button type="button" id="enterPropertyAdmin"><strong>👑 Administrator Dashboard</strong><span>Manage property records, tax controls, staff roles, documents and management settings.</span></button>
+  <button type="button" id="enterPropertyAgent"><strong>🏅 Head of Real Estate Dashboard</strong><span>Manage property operations, appointments, assigned work and authorised approvals.</span></button>
  </div>
 </section>
 <div id="propertyDashboardWorkspace">
@@ -79,6 +79,7 @@ async function changePropertyWorkspace(mode){
  propertyDashboardMode=mode;
  $('propertyDashboardChooser').classList.add('hidden');
  $('propertyDashboardWorkspace').classList.remove('hidden');
+ $('propertyDashboardWorkspace').classList.add('portal-view-enter');
  const pending=taxLoadPromise;
  if(pending)await pending.catch(()=>{});
  await load();
@@ -86,7 +87,7 @@ async function changePropertyWorkspace(mode){
 }
 $('enterPropertyAdmin').onclick=()=>changePropertyWorkspace('admin').catch(e=>pcAlert(e.message||'Could not open the Administrator workspace.'));
 $('enterPropertyAgent').onclick=()=>changePropertyWorkspace('agent').catch(e=>pcAlert(e.message||'Could not open the Head of Real Estate workspace.'));
-$('switchPropertyDashboard').onclick=()=>{propertyDashboardMode='choose';$('propertyDashboardWorkspace').classList.add('hidden');$('propertyDashboardChooser').classList.remove('hidden');};
+$('switchPropertyDashboard').onclick=()=>{propertyDashboardMode='choose';$('propertyDashboardWorkspace').classList.add('hidden');$('propertyDashboardChooser').classList.remove('hidden');$('propertyDashboardChooser').classList.add('portal-view-enter');};
 db.auth.onAuthStateChange((event,session)=>{
  const yes=!!session;
  $('loginView').classList.toggle('hidden',yes);
