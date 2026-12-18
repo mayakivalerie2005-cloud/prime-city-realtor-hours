@@ -2,6 +2,8 @@
 begin;
 
 -- Allow an administrator to also have a linked agent record without changing admin privileges.
+alter table public.profiles add column if not exists login_email text;
+update public.profiles p set login_email=u.email from auth.users u where u.id=p.user_id and p.login_email is null;
 alter table public.profiles drop constraint if exists profiles_check;
 alter table public.profiles drop constraint if exists profiles_role_agent_id_check;
 alter table public.profiles
@@ -88,8 +90,8 @@ begin
     insert into public.agents(name,contact,rank,active)
       values(v_app.full_name,v_app.contact,p_rank,true)
       returning id into v_agent_id;
-    insert into public.profiles(user_id,role,agent_id,staff_role)
-      values(v_app.user_id,'agent',v_agent_id,p_rank);
+    insert into public.profiles(user_id,role,agent_id,staff_role,login_email)
+      values(v_app.user_id,'agent',v_agent_id,p_rank,v_app.email);
     update public.agent_applications
       set status='approved', reviewed_by=auth.uid(), reviewed_at=now(),
           review_note=nullif(trim(coalesce(p_review_note,'')),'')
