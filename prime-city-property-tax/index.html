@@ -77,6 +77,7 @@ document.getElementById('login').onclick=async()=>{const button=$('login');butto
 document.getElementById('logout').onclick=async()=>{await db.auth.signOut();};
 async function changePropertyWorkspace(mode){
  propertyDashboardMode=mode;
+ sessionStorage.setItem('primeCityPropertyWorkspace',mode);
  $('propertyDashboardChooser').classList.add('hidden');
  $('propertyDashboardWorkspace').classList.remove('hidden');
  $('propertyDashboardWorkspace').classList.add('portal-view-enter');
@@ -87,20 +88,20 @@ async function changePropertyWorkspace(mode){
 }
 $('enterPropertyAdmin').onclick=()=>changePropertyWorkspace('admin').catch(e=>pcAlert(e.message||'Could not open the Administrator workspace.'));
 $('enterPropertyAgent').onclick=()=>changePropertyWorkspace('agent').catch(e=>pcAlert(e.message||'Could not open the Head of Real Estate workspace.'));
-$('switchPropertyDashboard').onclick=()=>{propertyDashboardMode='choose';$('propertyDashboardWorkspace').classList.add('hidden');$('propertyDashboardChooser').classList.remove('hidden');$('propertyDashboardChooser').classList.add('portal-view-enter');};
+$('switchPropertyDashboard').onclick=()=>{propertyDashboardMode='choose';sessionStorage.removeItem('primeCityPropertyWorkspace');$('propertyDashboardWorkspace').classList.add('hidden');$('propertyDashboardChooser').classList.remove('hidden');$('propertyDashboardChooser').classList.add('portal-view-enter');};
 db.auth.onAuthStateChange((event,session)=>{
  const yes=!!session;
  $('loginView').classList.toggle('hidden',yes);
  $('app').classList.toggle('hidden',!yes);
  $('logout').classList.toggle('hidden',!yes);
- if(event==='SIGNED_OUT'){setPortalLoading(false);return;}
+ if(event==='SIGNED_OUT'){setPortalLoading(false);propertyDashboardMode='choose';sessionStorage.removeItem('primeCityPropertyWorkspace');return;}
  // Ignore token refreshes; they do not require reloading all property and tax data.
  if(yes&&(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='USER_UPDATED')){
   load().catch(e=>{setPortalLoading(false);pcAlert(e.message);});
  }
 });
 
-let profile=null,staffRole=null,properties=[],interiorChanges=[],obligations=[],payments=[],appointments=[],staffProfiles=[],staffAgents=[],documents=[],notes=[],disputes=[],waivers=[],transferRequests=[],documentDeleteRequests=[],propertyDashboardMode='choose',isAdminWorkspace=false;
+let profile=null,staffRole=null,properties=[],interiorChanges=[],obligations=[],payments=[],appointments=[],staffProfiles=[],staffAgents=[],documents=[],notes=[],disputes=[],waivers=[],transferRequests=[],documentDeleteRequests=[],propertyDashboardMode=sessionStorage.getItem('primeCityPropertyWorkspace')||'choose',isAdminWorkspace=false;
 
 let pcDialogResolve=null;
 function pcDialog({title='PRIME CITY',message='',type='alert',placeholder='',defaultValue='',danger=false}={}){return new Promise(resolve=>{pcDialogResolve=resolve;$('pcDialogTitle').textContent=title;$('pcDialogMessage').textContent=message;$('pcDialogInputWrap').classList.toggle('hidden',type!=='prompt');$('pcDialogInput').value=defaultValue;$('pcDialogInput').placeholder=placeholder;$('pcDialogCancel').classList.toggle('hidden',type==='alert');$('pcDialogOk').textContent=type==='alert'?'OK':type==='confirm'?'Confirm':'Submit';$('pcDialogOk').className=danger?'danger-action':'primary-action';$('pcDialogBackdrop').classList.remove('hidden');document.body.classList.add('modal-open');if(type==='prompt')setTimeout(()=>$('pcDialogInput').focus(),20);else $('pcDialogOk').focus();});}
