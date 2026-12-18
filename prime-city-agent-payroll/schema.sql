@@ -1,4 +1,4 @@
--- Run this in Supabase SQL Editor. Disable public sign-ups in Authentication settings.
+-- Run this in Supabase SQL Editor. If enabling agent self-signup, allow Auth signups; application approval still gates all portal access.
 create extension if not exists pgcrypto;
 create table if not exists public.agents (
   id uuid primary key default gen_random_uuid(),
