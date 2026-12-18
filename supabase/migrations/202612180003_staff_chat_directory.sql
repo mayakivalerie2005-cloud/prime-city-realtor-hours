@@ -4,7 +4,7 @@ returns table(user_id uuid, display_name text, staff_role text)
 language plpgsql stable security definer set search_path=public
 as $$
 begin
-  if auth.uid() is null or public.current_user_role() not in ('admin','agent') then
+  if auth.uid() is null or coalesce(public.current_user_role(),'') not in ('admin','agent') then
     raise exception 'Approved staff access required.';
   end if;
   return query
@@ -14,7 +14,7 @@ begin
     from public.profiles p
     left join public.agents a on a.id=p.agent_id
     where p.role in ('admin','agent')
-    order by display_name;
+    order by 2;
 end;
 $$;
 revoke all on function public.list_staff_chat_directory() from public;
