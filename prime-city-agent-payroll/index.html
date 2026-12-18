@@ -239,6 +239,8 @@ async function load(){
     sales = s.data;
     payroll = p.data; promotionAssessments=assessmentRows.data||[];
     $('discordLinkNotice').textContent = a.data.discord_user_id ? 'Discord account linked · ' + a.data.discord_user_id : 'Discord account: not linked';
+    $('linkDiscord').disabled=!!a.data.discord_user_id;
+    $('linkDiscord').textContent=a.data.discord_user_id?'Discord Account Linked':'Link Discord Account';
 
     $('adminTabs').classList.add('hidden');
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.add('hidden'));
@@ -370,30 +372,78 @@ window.clearDiscordId=async(id)=>{
  await load(); toast('Discord link removed and audit history recorded.');
 };
 window.startDiscordLink=async()=>{try{showMessage('discordLinkMsg','Opening Discord authorisation…');sessionStorage.setItem('primeCityDiscordLinkPending','1');const {data,error}=await db.auth.linkIdentity({provider:'discord',options:{redirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');window.location.assign(data.url);}catch(err){sessionStorage.removeItem('primeCityDiscordLinkPending');showMessage('discordLinkMsg',err.message||'Could not start Discord linking.',true);}};
+let discordLinkCompletionPromise=null;
 async function completeDiscordLinkIfPending(){
- sessionStorage.removeItem('primeCityDiscordLinkPending');
- const {data,error}=await db.functions.invoke('link-discord-identity',{body:{}});
- if(error||!data?.success){
-  let detail=data?.error||'';
-  if(!detail&&error?.context){
-   try{
-    const response=error.context;
-    const payload=typeof response.clone==='function'?await response.clone().json():null;
-    detail=payload?.error||payload?.message||'';
-   }catch(_){}
-   if(!detail){
-    try{
-     const response=error.context;
-     detail=typeof response.clone==='function'?await response.clone().text():'';
-    }catch(_){}
+ if(discordLinkCompletionPromise)return discordLinkCompletionPromise;
+ discordLinkCompletionPromise=(async()=>{
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  try{
+   if(sessionStorage.getItem('primeCityDiscordLinkPending')!=='1')return;
+
+   // Never overwrite or re-process a Discord ID already added by management.
+   if(myProfile?.agent_id){
+    const {data:linkedAgent,error:linkedAgentError}=await db.from('agents').select('discord_user_id').eq('id',myProfile.agent_id).maybeSingle();
+    if(linkedAgentError)throw linkedAgentError;
+    if(linkedAgent?.discord_user_id){
+     sessionStorage.removeItem('primeCityDiscordLinkPending');
+     showMessage('discordLinkMsg','A Discord account is already linked to this agent record. The existing management link has been left untouched.');
+     return;
+    }
    }
+
+   // Supabase completes the OAuth callback asynchronously. Wait for the
+   // Discord identity to appear on the authenticated user before calling
+   // the server-side linker.
+   let identitySeen=false;
+   for(let attempt=0;attempt<12;attempt++){
+    const {data,error}=await db.auth.getUser();
+    if(!error&&data?.user){
+     identitySeen=(data.user.identities||[]).some(identity=>identity.provider==='discord'&&identity.provider_id);
+     if(identitySeen)break;
+    }
+    await pause(750);
+   }
+
+   let lastMessage='Discord identity was not visible after the OAuth callback.';
+   for(let attempt=0;attempt<5;attempt++){
+    const {data,error}=await db.functions.invoke('link-discord-identity',{body:{}});
+    if(!error&&data?.success){
+     sessionStorage.removeItem('primeCityDiscordLinkPending');
+     showMessage('discordLinkMsg','Discord account linked successfully.');
+     return;
+    }
+
+    let detail=data?.error||'';
+    if(!detail&&error?.context){
+     try{
+      const response=error.context;
+      const payload=typeof response.clone==='function'?await response.clone().json():null;
+      detail=payload?.error||payload?.message||'';
+     }catch(_){}
+     if(!detail){
+      try{
+       const response=error.context;
+       detail=typeof response.clone==='function'?await response.clone().text():'';
+      }catch(_){}
+     }
+    }
+    lastMessage=detail||error?.message||lastMessage;
+    if(!/no linked discord identity/i.test(lastMessage)||attempt===4)break;
+    await pause(1000);
+   }
+
+   sessionStorage.removeItem('primeCityDiscordLinkPending');
+   showMessage('discordLinkMsg','Discord linking failed: '+lastMessage,true);
+   console.error('PRIME CITY Discord linking did not complete.',{identitySeen,message:lastMessage});
+  }catch(err){
+   sessionStorage.removeItem('primeCityDiscordLinkPending');
+   showMessage('discordLinkMsg','Discord linking failed: '+(err.message||'Unexpected error.'),true);
+   console.error('PRIME CITY Discord linking error:',err?.message||'Unexpected error');
+  }finally{
+   discordLinkCompletionPromise=null;
   }
-  const message=detail||error?.message||'Discord linking could not be completed.';
-  showMessage('discordLinkMsg','Discord linking failed: '+message,true);
-  console.error('PRIME CITY Discord linking error:',{message,details:error?.details,hint:error?.hint,code:error?.code});
-  return;
- }
- showMessage('discordLinkMsg','Discord account linked successfully.');
+ })();
+ return discordLinkCompletionPromise;
 }
 $('linkDiscord').onclick=window.startDiscordLink;
 window.updateAgentRank=async(id,rank)=>{if(!RANKS.includes(rank)){toast('Please choose a valid rank.','error');await load();return;}const agent=agents.find(a=>a.id===id);if(!await askConfirm(`Change ${agent?.name||'this agent'} to ${rank}? Their daily sold-property limit will become ${RANK_LIMITS[rank]}.`)){await load();return;}const {error}=await db.from('agents').update({rank}).eq('id',id);if(error){toast(error.message,'error');await load();return;}await load();};
