@@ -157,6 +157,11 @@ async function load(){
 
   myProfile = profile;
 
+  // Only an authenticated agent account may complete its own pending Discord unlink.
+  if (profile.role === 'agent') {
+    await processPendingDiscordUnlink();
+  }
+
   // Complete a pending Discord OAuth link before the admin dashboard chooser
   // can return early. OAuth redirects reset dashboardMode to "choose".
   if (sessionStorage.getItem('primeCityDiscordLinkPending') === '1') {
@@ -366,11 +371,47 @@ window.manageDiscordId=async(id)=>{
 };
 window.clearDiscordId=async(id)=>{
  const agent=agents.find(x=>x.id===id);
- if(!await askConfirm('Remove the Discord ID from the PRIME CITY agent record for '+(agent?.name||'this agent')+'? This is recorded in the audit history. It does NOT remove the Discord identity from that person’s Supabase login; the account owner must do that separately.'))return;
- const {data,error}=await db.rpc('manage_agent_discord_link',{p_agent_id:id,p_discord_user_id:null,p_action:'unlink'});
- if(error||!data?.success){toast(data?.error||error?.message||'Discord link could not be removed.','error');return;}
- await load(); toast('Discord link removed and audit history recorded.');
+ if(!await askConfirm('Request a complete Discord unlink for '+(agent?.name||'this agent')+'? The PRIME CITY Discord ID will be removed and audited. The agent must next sign in to their own separate agent login to remove the Discord identity from Supabase. Your administrator login will never be used for this.'))return;
+ const {data,error}=await db.rpc('request_agent_discord_unlink',{p_agent_id:id});
+ if(error||!data?.success){toast(data?.error||error?.message||'Discord unlink request could not be created. No changes were made.','error');return;}
+ await load(); toast('Unlink request created. The agent must sign in to their own account to finish the Supabase unlink.');
 };
+async function processPendingDiscordUnlink(){
+ try{
+  const {data:request,error:requestError}=await db.rpc('get_my_pending_discord_unlink');
+  if(requestError)throw requestError;
+  if(!request?.pending)return;
+
+  const {data:identityData,error:identityError}=await db.auth.getUserIdentities();
+  if(identityError)throw identityError;
+  const identities=identityData?.identities||[];
+  const discordIdentity=identities.find(identity=>identity.provider==='discord');
+
+  // If Discord is already absent, finish the request safely (e.g. a previous
+  // unlink succeeded but the completion acknowledgement did not).
+  if(!discordIdentity){
+   const {data:completed,error:completeError}=await db.rpc('complete_my_discord_unlink',{p_request_id:request.request_id});
+   if(completeError||!completed?.success)throw completeError||new Error(completed?.error||'Could not complete unlink request.');
+   toast('Discord has already been removed from your Supabase login.');
+   return;
+  }
+
+  if(identities.length<2){
+   toast('Supabase cannot unlink Discord because this login has fewer than two identities. Add another sign-in method first.','error');
+   return;
+  }
+
+  const {error:unlinkError}=await db.auth.unlinkIdentity(discordIdentity);
+  if(unlinkError)throw unlinkError;
+
+  const {data:completed,error:completeError}=await db.rpc('complete_my_discord_unlink',{p_request_id:request.request_id});
+  if(completeError||!completed?.success)throw completeError||new Error(completed?.error||'Discord was unlinked, but the request status could not be updated. Contact an administrator.');
+  toast('Discord identity successfully removed from your Supabase login.');
+ }catch(err){
+  console.error('PRIME CITY pending Discord unlink failed:',err);
+  toast('Discord unlink is still pending: '+(err.message||'Please contact management.'),'error');
+ }
+}
 window.startDiscordLink=async()=>{try{showMessage('discordLinkMsg','Opening Discord authorisation…');sessionStorage.setItem('primeCityDiscordLinkPending','1');const {data,error}=await db.auth.linkIdentity({provider:'discord',options:{redirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data?.url)throw new Error('Discord authorisation URL was not returned.');window.location.assign(data.url);}catch(err){sessionStorage.removeItem('primeCityDiscordLinkPending');showMessage('discordLinkMsg',err.message||'Could not start Discord linking.',true);}};
 let discordLinkCompletionPromise=null;
 async function completeDiscordLinkIfPending(){
