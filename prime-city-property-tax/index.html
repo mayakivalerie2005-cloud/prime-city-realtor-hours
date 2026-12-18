@@ -47,6 +47,10 @@ const SUPABASE_URL='https://ujpbjioxnrdnohzlltnt.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_UyPtDgwhBi4JjKtvyrF4lQ_V6I21Hu9';
 if(!window.supabase?.createClient){document.getElementById('loginMsg').textContent='The secure sign-in service could not load. Please refresh the page or try another network.';throw new Error('Supabase client library failed to load from both CDNs.');}
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+window.db=db;
+$('login').onclick=async()=>{const button=$('login');button.disabled=true;msg('loginMsg','Signing in…');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(!data?.session)msg('loginMsg','Sign-in completed but no session was returned.',true);}catch(error){msg('loginMsg',error?.message||'Sign-in failed. Please try again.',true);}finally{button.disabled=false;}};
+$('logout').onclick=()=>db.auth.signOut();
+db.auth.onAuthStateChange((_event,session)=>{const yes=!!session;$('loginView').classList.toggle('hidden',yes);$('app').classList.toggle('hidden',!yes);$('logout').classList.toggle('hidden',!yes);if(yes)load().catch(e=>pcAlert(e.message))});
 
 let profile=null,staffRole=null,properties=[],interiorChanges=[],obligations=[],payments=[],appointments=[],staffProfiles=[],staffAgents=[],documents=[],notes=[],disputes=[],waivers=[],transferRequests=[],documentDeleteRequests=[];
 const $=id=>document.getElementById(id);
@@ -299,7 +303,7 @@ $('disputeForm').onsubmit=async e=>{e.preventDefault();try{const {error}=await d
 window.reviewDispute=async(id,state)=>{const resolution=await pcPrompt(state==='under_review'?'Review note:':'Resolution / reason:');if(!resolution?.trim())return;const {error}=await db.rpc('admin_review_tax_dispute',{p_dispute_id:id,p_status:state,p_resolution:resolution});if(error)return pcAlert(error.message);await load();};
 $('waiverForm').onsubmit=async e=>{e.preventDefault();if(!(profile.role==='admin'||['Head of Real Estate','Senior Estate Agent'].includes(staffRole)))return pcAlert('Management approval required.');const reason=$('waiverReason').value.trim();if(!(await pcConfirm('Approve this tax waiver? This action will be recorded.')))return;const {error}=await db.rpc('admin_waive_property_tax',{p_obligation_id:$('waiverObligation').value,p_amount:Number($('waiverAmount').value),p_reason:reason});if(error)return msg('waiverMsg',error.message,true);e.target.reset();msg('waiverMsg','Tax waiver approved and audited.');await load();};
 $('paymentForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await db.rpc('submit_property_tax_payment',{p_obligation_id:$('obligationId').value,p_amount:Number($('paymentAmount').value.replace(/,/g,'')),p_payment_reference:$('paymentReference').value.trim()||null});if(error)throw error;e.target.reset();msg('paymentMsg','Payment submitted for management approval.');await load();}catch(err){msg('paymentMsg',err.message,true)}finally{b.disabled=false}};
-$('login').onclick=async()=>{const button=$('login');button.disabled=true;msg('loginMsg','Signing in…');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(!data?.session)msg('loginMsg','Sign-in completed but no session was returned.',true);}catch(error){msg('loginMsg',error?.message||'Sign-in failed. Please try again.',true);}finally{button.disabled=false;}};
+
 $('logout').onclick=()=>db.auth.signOut();
-db.auth.onAuthStateChange((_event,session)=>{const yes=!!session;$('loginView').classList.toggle('hidden',yes);$('app').classList.toggle('hidden',!yes);$('logout').classList.toggle('hidden',!yes);if(yes)load().catch(e=>pcAlert(e.message))});
+
 </script></body></html>
