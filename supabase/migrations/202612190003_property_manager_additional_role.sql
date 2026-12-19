@@ -47,6 +47,44 @@ $pm_check$;
 revoke all on function public.current_user_has_property_manager_role() from public,anon;
 grant execute on function public.current_user_has_property_manager_role() to authenticated;
 
+-- Restore the established sale-submission RPC. The existing BEFORE trigger
+-- blocks only standalone Property Managers (rank = Property Manager).
+-- Agents with Property Manager as an additional role retain sales access.
+create or replace function public.submit_property_sale(
+  p_property_ref text,
+  p_amount numeric,
+  p_sold_at date,
+  p_agent_id uuid default null
+)
+returns uuid language plpgsql security definer set search_path=public
+as $submit_sale$
+declare
+  v_role text;
+  v_agent_id uuid;
+  v_sale_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Please sign in to submit a sale.'; end if;
+  select role,agent_id into v_role,v_agent_id from public.profiles where user_id=auth.uid();
+  if v_role not in ('admin','agent') then raise exception 'Staff access required.'; end if;
+  if v_role='agent' then v_agent_id:=v_agent_id; else v_agent_id:=p_agent_id; end if;
+  if v_agent_id is null then raise exception 'Select the agent responsible for this sale.'; end if;
+  if not exists(select 1 from public.agents where id=v_agent_id and active=true and deleted_at is null) then
+    raise exception 'The selected agent is not active.';
+  end if;
+  if length(trim(coalesce(p_property_ref,''))) not between 1 and 120 then
+    raise exception 'Enter a property reference (1–120 characters).';
+  end if;
+  if p_amount is null or p_amount<=0 then raise exception 'Sale amount must be greater than zero.'; end if;
+  if p_sold_at is null then raise exception 'Choose the sale date.'; end if;
+  insert into public.sales(agent_id,property_ref,amount,sold_at,status)
+  values(v_agent_id,trim(p_property_ref),p_amount,p_sold_at,'pending')
+  returning id into v_sale_id;
+  return v_sale_id;
+end;
+$submit_sale$;
+revoke all on function public.submit_property_sale(text,numeric,date,uuid) from public,anon;
+grant execute on function public.submit_property_sale(text,numeric,date,uuid) to authenticated;
+
 create or replace function public.admin_set_property_manager_salary(p_agent_id uuid,p_weekly_salary numeric)
 returns void language plpgsql security definer set search_path=public as $pm_salary$
 begin
