@@ -19,7 +19,17 @@
 .portal-view-enter{animation:pcTaxViewEnter .22s ease both}
 @keyframes pcTaxViewEnter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
- .password-wrap{position:relative;display:flex;align-items:center}.password-wrap input{width:100%;padding-right:54px}.password-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:7px 10px;background:transparent;color:#704b59;box-shadow:none;font-size:17px;line-height:1}.password-toggle:hover{transform:translateY(-50%);box-shadow:none;background:#f8e8ee}</style></head><body>
+ .password-wrap{position:relative;display:flex;align-items:center}.password-wrap input{width:100%;padding-right:54px}.password-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:7px 10px;background:transparent;color:#704b59;box-shadow:none;font-size:17px;line-height:1}.password-toggle:hover{transform:translateY(-50%);box-shadow:none;background:#f8e8ee}/* Consistent colour-coded status system across property and tax records */
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px;border-radius:30px;font-size:10px;font-weight:850;letter-spacing:.035em;line-height:1.35;white-space:nowrap;border:1px solid transparent}
+.pill.status-success{background:#e5f2e9;color:#286644;border-color:#c8e4d1}
+.pill.status-pending{background:#fff1d9;color:#8a5b13;border-color:#f1d9a9}
+.pill.status-due{background:#fff0d9;color:#8a5b13;border-color:#f1d9a9}
+.pill.status-overdue,.pill.status-danger{background:#fbe5e6;color:#a43d4b;border-color:#f0c7cb}
+.pill.status-info{background:#e8efff;color:#345a9b;border-color:#cbd9f5}
+.pill.status-waived{background:#eee8f7;color:#694b8c;border-color:#ded0ee}
+.pill.status-muted{background:#f0f0f2;color:#666873;border-color:#e0e0e5}
+.pill.pending{background:#fff1d9;color:#8a5b13;border-color:#f1d9a9}
+</style></head><body>
 <header class="top"><div class="topin"><div class="brand">👑 PRIME CITY REAL ESTATE<small>PROPERTY & TAX MANAGEMENT</small></div><button id="logout" class="soft hidden">Sign out</button></div></header>
 <main id="loginView" class="wrap login"><section class="panel"><h2>Staff sign in</h2><p class="sub">Use your existing PRIME CITY payroll login. No separate account is needed.</p><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field" style="margin-top:10px"><label for="password">Password</label><div class="password-wrap"><input id="password" type="password" required autocomplete="current-password"><button class="password-toggle" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false">👁</button></div></div><button id="login" type="button" class="primary" style="width:100%;margin-top:14px">Sign in</button><p id="loginMsg" class="msg"></p></section></main>
 <main id="app" class="wrap hidden">
@@ -123,7 +133,18 @@ function msg(id,text,bad=false){$(id).textContent=text;$(id).className='msg'+(ba
 function tab(name){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['properties','interiors','register','tax','appointments','approvals','staffroles','owners','calendar','records','disputes','staffchat'].forEach(x=>{const el=$('tab-'+x);if(el)el.classList.toggle('hidden',x!==name)});}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 function table(head,rows){return rows.length?'<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<div class="empty">Nothing to show yet.</div>'}
-function status(s){return '<span class="pill '+(['pending','due','overdue','payment_pending_approval','pending_approval'].includes(s)?'pending':'')+'">'+esc(String(s).replaceAll('_',' ').toUpperCase())+'</span>'}
+function status(s){
+ const key=String(s??'').toLowerCase();
+ const tone=({
+  pending:'pending',pending_approval:'pending',payment_pending_approval:'pending',
+  due:'due',overdue:'overdue',paid:'success',approved:'success',active:'success',
+  completed:'success',resolved:'success',signed:'success',waived:'waived',
+  open:'info',under_review:'info',booked:'info',in_progress:'info',
+  rejected:'danger',declined:'danger',cancelled:'danger',missed:'danger',
+  inactive:'muted',archived:'muted',retracted:'muted',not_linked:'muted'
+ })[key]||'muted';
+ return '<span class="pill status-'+tone+'">'+esc(key.replaceAll('_',' ').toUpperCase())+'</span>';
+}
 function paymentCommitted(o){return payments.filter(p=>p.obligation_id===o.id&&['approved','pending_approval'].includes(p.status)).reduce((sum,p)=>sum+Number(p.amount_received||0),0)}
 function paymentRemaining(o){const waived=waivers.filter(w=>w.obligation_id===o.id&&!w.retracted_at).reduce((n,w)=>n+Number(w.amount_waived||0),0);return Math.max(0,Number((Number(o.amount_due)-paymentCommitted(o)-waived).toFixed(2)))}
 function updatePaymentAmount(){const o=obligations.find(x=>x.id===$('obligationId').value);$('paymentAmount').value=o&&paymentRemaining(o)>0?paymentRemaining(o).toFixed(2):'';}
