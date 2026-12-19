@@ -243,7 +243,7 @@ async function performTaxLoad(){
  if(pr.error||ob.error||pa.error||ap.error||docs.error||nts.error||dis.error||waiv.error||audit.error||tr.error||ddr.error||intc.error||wreq.error||pmr.error)throw pr.error||ob.error||pa.error||ap.error||docs.error||nts.error||dis.error||waiv.error||audit.error||tr.error||ddr.error||intc.error||wreq.error||pmr.error;
  properties=pr.data||[];managerRequests=pmr.data||[];interiorChanges=intc.data||[];obligations=ob.data||[];payments=pa.data||[];appointments=ap.data||[];documents=docs.data||[];notes=nts.data||[];disputes=dis.data||[];waivers=waiv.data||[];auditEntries=audit.data||[];waiverRequests=wreq.data||[];transferRequests=tr.data||[];documentDeleteRequests=ddr.data||[];
  staffProfiles=[];staffAgents=[];
- const sar=await db.from('agents').select('id,name,rank,active').eq('active',true).order('name');
+ const sar=await db.from('agents').select('id,name,rank,active,additional_roles').eq('active',true).order('name');
  if(sar.error)throw sar.error;
  staffAgents=sar.data||[];
  const actorIds=[...new Set([...waivers.map(w=>w.approved_by),...waiverRequests.map(w=>w.requested_by),...waiverRequests.map(w=>w.reviewed_by)].filter(Boolean))];
@@ -278,7 +278,8 @@ function render(){
  $('switchPropertyDashboard').classList.toggle('hidden',!(profile?.role==='admin'&&profile?.agent_id));
  $('countProperties').textContent=properties.length;$('countPending').textContent=properties.filter(x=>x.status==='pending').length;$('countDue').textContent=obligations.filter(x=>['due','overdue'].includes(x.status)).length;
  const canApprove=isAdminUser||['Head of Real Estate','Senior Estate Agent'].includes(staffRole);
- $('propertyManagerTab').classList.toggle('hidden',!(isAdminUser||['Property Manager','Head of Real Estate'].includes(staffRole)));
+ const currentHasPropertyManager=currentAgent?.rank==='Property Manager'||(currentAgent?.additional_roles||[]).includes('Property Manager')||staffRole==='Property Manager';
+ $('propertyManagerTab').classList.toggle('hidden',!(isAdminUser||currentHasPropertyManager||staffRole==='Head of Real Estate'));
  const isAdmin=isAdminWorkspace;
  $('staffRoleTab').classList.toggle('hidden',!isAdmin);
  if(isAdmin){
@@ -290,7 +291,7 @@ function render(){
  }
  $('approvalTab').classList.toggle('hidden',!canApprove);$('tab-approvals').classList.toggle('hidden',!canApprove);
  $('pmRequestProperty').innerHTML='<option value="">General homeowner enquiry</option>'+properties.filter(p=>p.status==='active').map(p=>'<option value="'+esc(p.id)+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join('');
- const pmRequestRows=managerRequests.map(r=>{const p=properties.find(x=>x.id===r.property_id);const mayUpdate=isAdminUser||staffRole==='Head of Real Estate'||(staffRole==='Property Manager'&&(r.assigned_to===profile.agent_id||r.submitted_by===profile.user_id));const options=['open','in_progress','awaiting_management','resolved','closed'].map(x=>'<option value="'+x+'" '+(r.status===x?'selected':'')+'>'+x.replaceAll('_',' ').toUpperCase()+'</option>').join('');return [esc(p?.property_ref||'General'),esc(r.request_type.replaceAll('_',' ')),esc(r.subject),status(r.priority),status(r.status),formatWAT(r.created_at),mayUpdate?'<div class="actions"><select data-pm-request-status="'+esc(r.id)+'">'+options+'</select><button class="soft" type="button" data-pm-save="'+esc(r.id)+'">Save</button></div>':'—'];});
+ const pmRequestRows=managerRequests.map(r=>{const p=properties.find(x=>x.id===r.property_id);const mayUpdate=isAdminUser||staffRole==='Head of Real Estate'||(currentHasPropertyManager&&(r.assigned_to===profile.agent_id||r.submitted_by===profile.user_id));const options=['open','in_progress','awaiting_management','resolved','closed'].map(x=>'<option value="'+x+'" '+(r.status===x?'selected':'')+'>'+x.replaceAll('_',' ').toUpperCase()+'</option>').join('');return [esc(p?.property_ref||'General'),esc(r.request_type.replaceAll('_',' ')),esc(r.subject),status(r.priority),status(r.status),formatWAT(r.created_at),mayUpdate?'<div class="actions"><select data-pm-request-status="'+esc(r.id)+'">'+options+'</select><button class="soft" type="button" data-pm-save="'+esc(r.id)+'">Save</button></div>':'—'];});
  $('propertyManagerRequestsTable').innerHTML=pmRequestRows.length?table(['Property','Type','Subject','Priority','Status','Submitted','Update'],pmRequestRows):'<div class="empty">No homeowner support requests yet.</div>';
  $('propertyManagerRequestsTable').querySelectorAll('[data-pm-save]').forEach(button=>button.addEventListener('click',()=>window.updatePropertyManagerRequest(button.dataset.pmSave)));
  $('assignedAgent').innerHTML='<option value="">Unassigned</option>'+staffAgents.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+esc(a.rank||'Agent')+'</option>').join('');
