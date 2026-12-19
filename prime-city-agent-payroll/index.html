@@ -88,6 +88,35 @@ td .sub{color:#8b7480!important}
 td .actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 td .actions select{min-width:145px;max-width:100%}
 @media(max-width:760px){td{padding:11px 10px!important;font-size:12px!important}.rank-select{min-width:165px}}
+ 
+/* PRIME CITY usability polish — responsive navigation, list search and clearer focus */
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #d98da5!important;outline-offset:3px!important}
+.tabs{scrollbar-width:thin;scrollbar-color:#dfb2c2 #f8edf1}
+.tabs::-webkit-scrollbar{height:6px}.tabs::-webkit-scrollbar-thumb{background:#dfb2c2;border-radius:20px}
+.tabs button{flex:0 0 auto;min-height:42px}
+.tabs button.active{position:relative}
+.tabs button.active::after{content:"";position:absolute;left:18px;right:18px;bottom:3px;height:2px;border-radius:5px;background:#a85f76;opacity:.55}
+.panel{scroll-margin-top:90px}
+.panel>h2{color:#593d49}
+.sectionhead{margin-bottom:8px}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.table-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0 8px;padding:10px 12px;background:linear-gradient(110deg,#fff7fa,#f5faf6);border:1px solid #f0dce3;border-radius:13px}
+.table-tools label{display:flex;align-items:center;gap:8px;flex:1;min-width:min(240px,100%);color:#806f77;font-size:12px;font-weight:750}
+.table-tools input{width:100%;max-width:360px;min-width:0;padding:9px 12px;border:1px solid #ead5dd;border-radius:10px;background:#fff;color:#604b55;font:inherit;font-size:13px}
+.table-tools input:focus{outline:3px solid #e9b2c455;border-color:#c77f99}
+.table-tools-count{color:#947b86;font-size:11px;font-weight:700;white-space:nowrap}
+.table-tools-clear{padding:7px 10px;background:#f8e8ee;color:#704b59;font-size:11px}
+.pc-back-top{position:fixed;right:22px;bottom:22px;z-index:90;width:46px;height:46px;border:1px solid #efd8e1;border-radius:50%;background:#fff;color:#87586a;box-shadow:0 8px 24px #563b4524;font-size:20px;display:grid;place-items:center;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s,transform .18s,visibility .18s}
+.pc-back-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
+.pc-back-top:hover{background:#fff0f5}
+@media(max-width:760px){
+ .tabs{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:6px}
+ .tabs button{white-space:nowrap;padding:9px 12px;font-size:13px}
+ .table-tools{align-items:stretch}.table-tools label{min-width:100%}.table-tools input{max-width:none}
+ .pc-back-top{right:14px;bottom:14px;width:42px;height:42px}
+ .welcome-banner{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.pc-back-top,.tabs button{transition:none}}
 </style></head>
 <body>
 <header class="top"><div class="topin"><div class="brand">👑 PRIME CITY REAL ESTATE<small>AGENT MANAGEMENT & PAYROLL</small></div><div class="right"><span class="tag">WAT · 5% COMMISSION</span><button id="logout" class="soft hidden">Sign out</button></div></div></header>
@@ -750,4 +779,62 @@ if(SUPABASE_URL.startsWith('YOUR_')){ $('login').disabled=true;showMessage('logi
  new MutationObserver(function(records){records.forEach(function(record){record.addedNodes.forEach(function(node){if(node.nodeType===1){if(node.matches&&node.matches('.field'))markFieldRequirements(node.parentNode||document);else markFieldRequirements(node);}});});}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
-</body></html>
+<script>
+/* PRIME CITY shared navigation helpers: searchable long tables and back-to-top. */
+(function(){
+ const root=document.getElementById('app')||document.getElementById('dashboardContent')||document.getElementById('propertyDashboardWorkspace');
+ if(!root)return;
+ let scanTimer=0;
+ function enhanceTables(){
+  root.querySelectorAll('.tablewrap').forEach(function(wrap){
+   const table=wrap.querySelector('table');
+   const body=table&&table.tBodies&&table.tBodies[0];
+   if(!body)return;
+   let tools=wrap.previousElementSibling;
+   if(!tools||!tools.classList.contains('table-tools')){
+    tools=document.createElement('div');
+    tools.className='table-tools';
+    tools.innerHTML='<label>⌕ <span class="table-tools-label">Find in this list</span><input class="pc-table-search" type="search" placeholder="Search names, references, statuses…" autocomplete="off"></label><span class="table-tools-count" aria-live="polite"></span><button class="table-tools-clear" type="button">Clear</button>';
+    wrap.parentNode.insertBefore(tools,wrap);
+    tools.querySelector('.table-tools-clear').addEventListener('click',function(){const input=tools.querySelector('.pc-table-search');input.value='';filterTable(input);input.focus();});
+   }
+   const input=tools.querySelector('.pc-table-search');
+   const rows=Array.from(body.rows);
+   const query=(input.value||'').trim().toLocaleLowerCase();
+   let visible=0;
+   rows.forEach(function(row){const show=!query||row.textContent.toLocaleLowerCase().includes(query);row.hidden=!show;if(show)visible++;});
+   tools.querySelector('.table-tools-count').textContent=query?'Showing '+visible+' of '+rows.length+' records':rows.length+' records';
+   tools.hidden=rows.length<5;
+  });
+ }
+ function filterTable(input){
+  const wrap=input.closest('.table-tools')?.nextElementSibling;
+  if(!wrap||!wrap.classList.contains('tablewrap'))return;
+  const body=wrap.querySelector('tbody');if(!body)return;
+  const q=input.value.trim().toLocaleLowerCase();let visible=0;const rows=Array.from(body.rows);
+  rows.forEach(row=>{const show=!q||row.textContent.toLocaleLowerCase().includes(q);row.hidden=!show;if(show)visible++;});
+  const count=input.closest('.table-tools').querySelector('.table-tools-count');
+  if(count)count.textContent=q?'Showing '+visible+' of '+rows.length+' records':rows.length+' records';
+ }
+ root.addEventListener('input',function(e){if(e.target.matches('.pc-table-search'))filterTable(e.target);});
+ root.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+   const search=Array.from(root.querySelectorAll('.pc-table-search')).find(el=>!el.closest('.table-tools').hidden);
+   if(search){e.preventDefault();search.focus();}
+  }
+ });
+ const observer=new MutationObserver(function(){clearTimeout(scanTimer);scanTimer=setTimeout(enhanceTables,80);});
+ observer.observe(root,{childList:true,subtree:true});
+ enhanceTables();
+ const back=document.createElement('button');back.type='button';back.className='pc-back-top';back.setAttribute('aria-label','Back to top');back.title='Back to top';back.textContent='↑';document.body.appendChild(back);
+ back.addEventListener('click',function(){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+ let scrollTimer=false;
+ window.addEventListener('scroll',function(){if(scrollTimer)return;scrollTimer=true;requestAnimationFrame(function(){back.classList.toggle('visible',window.scrollY>500);scrollTimer=false;});},{passive:true});
+ // Give navigation buttons consistent accessible pressed state.
+ root.querySelectorAll('.tabs').forEach(function(nav){
+  nav.querySelectorAll('button').forEach(function(button){button.setAttribute('aria-pressed',button.classList.contains('active')?'true':'false');});
+  const navObserver=new MutationObserver(function(){nav.querySelectorAll('button').forEach(function(button){button.setAttribute('aria-pressed',button.classList.contains('active')?'true':'false');});});
+  navObserver.observe(nav,{attributes:true,subtree:true,attributeFilter:['class']});
+ });
+})();
+</script></body></html>
