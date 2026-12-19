@@ -101,7 +101,7 @@ td .actions select{min-width:145px;max-width:100%}
  <nav class="tabs agent-subnav" aria-label="My dashboard sections">
   <button type="button" class="soft active" data-agent-tab="summary">Overview</button><button type="button" class="soft" data-agent-tab="sale">Submit a sale</button><button type="button" class="soft" data-agent-tab="sales">My sales</button><button type="button" class="soft" data-agent-tab="promotion">Promotion</button><button type="button" class="soft" data-agent-tab="payroll">Commission history</button>
  </nav>
- <section id="agentPage-summary" class="agent-page"><div id="agentSummary"></div><div class="notice" id="discordLinkNotice">Discord account: not linked</div></section>
+ <section id="agentPage-summary" class="agent-page"><div id="agentDashboardError" class="notice hidden" role="alert"></div><div id="agentSummary"></div><div class="notice" id="discordLinkNotice">Discord account: not linked</div></section>
  <section id="agentPage-sale" class="agent-page hidden"><h3>Submit a property sale</h3><p class="sub">Every submission goes to the administrator for approval before it counts towards commission.</p><form id="agentSaleForm" class="row"><div class="field"><label>Property / reference</label><input id="agentProperty" required maxlength="120" placeholder="e.g. PC-104 · 3-bedroom flat"></div><div class="field"><label>Sale amount ($)</label><input id="agentAmount" required type="text" inputmode="decimal" oninput="window.formatAmountField(this)" placeholder="e.g. 14,000,000"></div><div class="field"><label>Date sold</label><input id="agentSoldAt" required type="date"></div><div class="field wide"><button class="primary" type="submit">Submit sale for approval</button></div></form><p id="agentSaleMsg" class="message"></p><div class="application-card"><strong>Discord account</strong><p class="sub">Link your Discord account to receive commission notifications.</p><button class="soft" id="linkDiscord" type="button">Link Discord Account</button><p id="discordLinkMsg" class="message"></p></div></section>
  <section id="agentPage-sales" class="agent-page hidden"><h3>My sales history</h3><p class="sub">Pending sales are not included in commission until approved.</p><div id="agentSales" class="tablewrap"></div></section>
  <section id="agentPage-promotion" class="agent-page hidden"><h3>My promotion progress</h3><p class="sub">Your latest assessment and next review date.</p><div id="agentPromotionStatus" class="tablewrap"></div></section>
@@ -490,7 +490,9 @@ async function changePayrollWorkspace(mode){
  if(mode==='agent'){
   $('adminTabs').classList.add('hidden');
   $('agentWelcome').classList.remove('hidden');
-  $('agentWelcome').innerHTML='<h2>Loading your Head of Real Estate dashboard…</h2><p class="sub">Fetching your personal sales, promotion and payroll records.</p>';
+  const errorBox=$('agentDashboardError');if(errorBox){errorBox.classList.add('hidden');errorBox.textContent='';}
+  // Do not replace agentWelcome.innerHTML here: its child controls and dashboard
+  // sections must remain in the DOM when switching workspaces.
  }
  const pending=portalLoadPromise;
  if(pending)await pending.catch(()=>{});
@@ -502,7 +504,8 @@ async function changePayrollWorkspace(mode){
    $('dashboardChooser').classList.add('hidden');
    $('dashboardContent').classList.remove('hidden');
    $('agentWelcome').classList.remove('hidden');
-   $('agentWelcome').innerHTML='<h2>We could not load your agent dashboard</h2><p class="sub error">'+esc(error?.message||'Unknown loading error')+'</p><p class="sub">Your sales and payroll records have not been changed. Please try Refresh, or switch to Administrator and back.</p><button class="soft" type="button" onclick="changePayrollWorkspace(\'agent\').catch(e=>toast(e.message,\'error\'))">Try again</button>';
+   const errorBox=$('agentDashboardError');
+   if(errorBox){errorBox.textContent='We could not load your agent dashboard: '+(error?.message||'Unknown loading error')+'. Your sales and payroll records have not been changed. Select My Dashboard to retry.';errorBox.classList.remove('hidden');}
   }
   throw error;
  }
