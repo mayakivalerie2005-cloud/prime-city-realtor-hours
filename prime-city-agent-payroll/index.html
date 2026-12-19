@@ -390,7 +390,6 @@ async function performLoad(){
       db.from('head_management_reviews').select('*,agents(name)').order('review_date',{ascending:false}),
       db.from('head_management_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false}),
       db.from('agent_bonus_reviews').select('*,agents(name)').order('review_date',{ascending:false}),
-      db.from('agent_bonus_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false})
     ]);
 
     if(a.error || s.error || p.error || loginProfiles.error || audit.error || assessmentRows.error || reviewRows.error || rankRows.error || payRows.error || applicationRows.error || managerSettingsRows.error || managerPayRows.error || managerReviewRows.error || headReviewRows.error || headPayRows.error || agentBonusReviewRows.error){
