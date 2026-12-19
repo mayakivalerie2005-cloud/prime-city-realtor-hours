@@ -276,7 +276,7 @@ async function performLoad(){
   // Look up this exact user's access profile.
   const { data: profile, error: profileError } = await db
     .from('profiles')
-    .select('user_id,role,agent_id')
+    .select('user_id,role,agent_id,staff_role')
     .eq('user_id', user.id)
     .maybeSingle();
 
@@ -417,8 +417,9 @@ async function performLoad(){
     }
 
     agents = [a.data];
-    setText('welcomeRole',a.data.rank || 'STAFF'); setText('welcomeTitle','Welcome, ' + (a.data.name || 'Team member'));
-    setText('welcomeSubtitle','Your personal Head of Real Estate workspace.');
+    const effectiveStaffRole=profile.staff_role||a.data.rank||'STAFF';
+    setText('welcomeRole',effectiveStaffRole.toUpperCase()); setText('welcomeTitle','Welcome, ' + (a.data.name || 'Team member'));
+    setText('welcomeSubtitle',effectiveStaffRole==='Head of Real Estate'?'Your personal Head of Real Estate workspace.':effectiveStaffRole==='Property Manager'?'Your homeowner support and property management workspace.':'Your personal '+effectiveStaffRole+' workspace.');
     $('dashboardChooser').classList.add('hidden');$('dashboardContent').classList.remove('hidden');
     $('ownAgentLink').classList.add('hidden');
     $('switchDashboard').classList.toggle('hidden',profile.role!=='admin');
@@ -471,8 +472,8 @@ async function updateOwnDiscordLinkNotice(agent){
  }
 }
 function renderAgent(){
- const w=weekBounds(),today=watDate(),rank=agents[0]?.rank||'Estate Agent';
- const pmMode=rank==='Property Manager';
+ const w=weekBounds(),today=watDate(),rank=myProfile?.staff_role||agents[0]?.rank||'Estate Agent';
+ const pmMode=rank==='Property Manager'||agents[0]?.rank==='Property Manager';
  const hasPMRole=hasPropertyManagerRole(agents[0]);
  document.querySelectorAll('[data-agent-tab]').forEach(button=>button.classList.toggle('hidden',pmMode?!['summary','manager'].includes(button.dataset.agentTab):(!hasPMRole&&button.dataset.agentTab==='manager')));
  if(hasPMRole){
