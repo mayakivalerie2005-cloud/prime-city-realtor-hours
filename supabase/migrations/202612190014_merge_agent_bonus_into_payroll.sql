@@ -133,7 +133,7 @@ $$;
  
 -- Deleting a review recalculates the unpaid combined Agent payroll statement.
 create or replace function public.admin_delete_agent_bonus_review(p_review_id uuid)
-returns void language plpgsql security definer set search_path=public as $
+returns void language plpgsql security definer set search_path=public as $$
 declare
   v_review public.agent_bonus_reviews%rowtype;
   v_latest public.agent_bonus_reviews%rowtype;
@@ -173,7 +173,7 @@ begin
   values(auth.uid(),'agent_bonus_review_deleted',
     jsonb_build_object('review_id',v_review.id,'agent_id',v_review.agent_id));
 end;
-$;
+$$;
 
 grant execute on function public.admin_delete_agent_bonus_review(uuid) to authenticated;
 grant execute on function public.admin_generate_agent_bonus_payroll() to service_role;
