@@ -19,11 +19,11 @@ begin
  if not found then raise exception 'Active staff record not found.'; end if;
  if p_enabled then
   update public.agents
-    set additional_roles=array(select distinct role_name from unnest(coalesce(additional_roles,'{}'::text[]) || array['Property Manager']) role_name)
+    set additional_roles=array(select distinct role_name from unnest(coalesce(additional_roles,'{}'::text[]) || array['Property Manager']) as roles(role_name))
     where id=p_agent_id;
  else
   update public.agents
-    set additional_roles=array(select role_name from unnest(coalesce(additional_roles,'{}'::text[])) role_name where role_name <> 'Property Manager')
+    set additional_roles=array(select role_name from unnest(coalesce(additional_roles,'{}'::text[])) as roles(role_name) where role_name <> 'Property Manager')
     where id=p_agent_id;
  end if;
  insert into public.property_audit_log(actor_user_id,action,details)
@@ -46,6 +46,25 @@ language sql stable security definer set search_path=public as $pm_check$
 $pm_check$;
 revoke all on function public.current_user_has_property_manager_role() from public,anon;
 grant execute on function public.current_user_has_property_manager_role() to authenticated;
+
+create or replace function public.admin_set_property_manager_salary(p_agent_id uuid,p_weekly_salary numeric)
+returns void language plpgsql security definer set search_path=public as $pm_salary$
+begin
+ if public.current_user_role() is distinct from 'admin' then
+   raise exception 'Only administrators can set Property Manager salaries.';
+ end if;
+ if p_weekly_salary is null or p_weekly_salary<0 then
+   raise exception 'Weekly salary must be zero or greater.';
+ end if;
+ if not exists(select 1 from public.agents where id=p_agent_id and deleted_at is null
+   and (rank='Property Manager' or coalesce(additional_roles,'{}'::text[]) @> array['Property Manager']::text[])) then
+   raise exception 'Select an active Property Manager.';
+ end if;
+ insert into public.property_manager_pay_settings(agent_id,weekly_salary,active,updated_by)
+ values(p_agent_id,p_weekly_salary,true,auth.uid())
+ on conflict(agent_id) do update set weekly_salary=excluded.weekly_salary,active=true,updated_at=now(),updated_by=auth.uid();
+end;
+$pm_salary$;
 
 create or replace function public.admin_generate_property_manager_payroll() returns jsonb
 language plpgsql security definer set search_path=public as $pm_payroll$
