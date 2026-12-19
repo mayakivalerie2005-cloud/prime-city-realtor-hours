@@ -28,6 +28,12 @@ const managerPayroll = await request('rpc/admin_generate_property_manager_payrol
 });
 if(!managerPayroll?.success) throw new Error(managerPayroll?.message||'Property Manager salary payroll generation failed.');
 console.log(`Property Manager payroll generated for ${managerPayroll.week_start}–${managerPayroll.week_end}. New statements: ${managerPayroll.rows_created}.`);
+const headManagementPayroll = await request('rpc/admin_generate_head_management_payroll', {
+  method:'POST',
+  body:JSON.stringify({})
+});
+if(!headManagementPayroll?.success) throw new Error(headManagementPayroll?.message||'Head management bonus payroll generation failed.');
+console.log(`Head management bonus payroll generated for ${headManagementPayroll.week_start}–${headManagementPayroll.week_end}. New statements: ${headManagementPayroll.rows_created}.`);
 
 const runRows=await request(`payroll_runs?week_start=eq.${weekStart}&select=id,discord_report_sent_at`);
 if(!runRows.length) throw new Error('Payroll summary was not found after refresh.');
@@ -40,11 +46,16 @@ const rows=result.breakdown||[];
 const fmtMoney=n=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Number(n||0));
 const managerRows=await request(`property_manager_payroll_rows?week_start=eq.${weekStart}&select=base_salary,bonus_amount,total_amount,payment_status,agents(name)`);
 const managerTotal=managerRows.reduce((sum,row)=>sum+Number(row.total_amount||0),0);
+const headRows=await request(`head_management_payroll_rows?week_start=eq.${weekStart}&select=performance_score,bonus_amount,payment_status,agents(name)`);
+const headManagementTotal=headRows.reduce((sum,row)=>sum+Number(row.bonus_amount||0),0);
+const headLines=headRows.length
+  ? headRows.map(row=>`**${row.agents?.name||'Head of Real Estate'}** — Score ${row.performance_score==null?'Awaiting review':Number(row.performance_score).toFixed(2)+'/5'} · Management bonus **${fmtMoney(row.bonus_amount)}** · ${String(row.payment_status).toUpperCase()}`).join('\\n')
+  : 'No Head of Real Estate management bonus statement configured this week.';
 const managerLines=managerRows.length
   ? managerRows.map(row=>`**${row.agents?.name||'Property Manager'}** — Base ${fmtMoney(row.base_salary)} · Bonus ${fmtMoney(row.bonus_amount)} · Total **${fmtMoney(row.total_amount)}** · ${String(row.payment_status).toUpperCase()}`).join('\n')
   : 'No Property Manager salary statements configured this week.';
 const lines=rows.length?rows.map(a=>`**${a.agent}** — ${a.properties_sold} sold · Sales ${fmtMoney(a.sales_total)} · Commission **${fmtMoney(a.commission_total)}**`).join('\n'):'No confirmed property sales this week.';
-const content=`👑 **PRIME CITY REAL ESTATE**\n📊 **WEEKLY PAYROLL · FINAL**\nWeek: ${weekStart} to ${weekEnd} (WAT)\n\n**ESTATE AGENT COMMISSIONS**\n${lines}\n\n**PROPERTY MANAGEMENT SALARIES**\n${managerLines}\n**TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\n\n**BUSINESS TOTALS**\nProperties sold: **${result.properties_sold}**\nTotal sales: **${fmtMoney(result.sales_total)}**\nCommission rate: **5%**\n💰 **TOTAL AGENT COMMISSION PAYOUT: ${fmtMoney(result.commission_total)}**\n💼 **TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\n**COMBINED PAYROLL: ${fmtMoney(Number(result.commission_total)+managerTotal)}**`;
+const content=`👑 **PRIME CITY REAL ESTATE**\n📊 **WEEKLY PAYROLL · FINAL**\nWeek: ${weekStart} to ${weekEnd} (WAT)\n\n**ESTATE AGENT COMMISSIONS**\n${lines}\n\n**PROPERTY MANAGEMENT SALARIES**\n${managerLines}\n**TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\n\n**HEAD OF REAL ESTATE MANAGEMENT BONUS**\n${headLines}\n**TOTAL HEAD MANAGEMENT BONUS: ${fmtMoney(headManagementTotal)}**\n\n**BUSINESS TOTALS**\nProperties sold: **${result.properties_sold}**\nTotal sales: **${fmtMoney(result.sales_total)}**\nCommission rate: **5%**\n💰 **TOTAL AGENT COMMISSION PAYOUT: ${fmtMoney(result.commission_total)}**\n💼 **TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\n**HEAD MANAGEMENT BONUS PAYOUT: ${fmtMoney(headManagementTotal)}**\n**COMBINED PAYROLL: ${fmtMoney(Number(result.commission_total)+managerTotal+headManagementTotal)}**`;
 const discord=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});
 if(!discord.ok) throw new Error(`Discord webhook failed (${discord.status}): ${await discord.text()}`);
 const queued=await fetch(`${url}/rest/v1/rpc/queue_prime_city_payroll_generated`,{
