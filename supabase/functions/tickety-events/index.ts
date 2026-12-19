@@ -1,7 +1,7 @@
 // Supabase Edge Function: Tickety HTTP Events receiver
 // Configure secrets (never commit values):
 //   TICKETY_HTTP_EVENTS_TOKEN
-//   SUPABASE_URL (normally provided by Supabase)
+//   SUPABASE_URL
 //   SUPABASE_SERVICE_ROLE_KEY
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -22,6 +22,14 @@ const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 };
+
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+
+const asString = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -50,50 +58,91 @@ Deno.serve(async (req) => {
     return json(400, { error: "Invalid JSON" });
   }
 
-  const eventType = typeof event.type === "string" ? event.type : "";
-  const payload = event.payload && typeof event.payload === "object" && !Array.isArray(event.payload)
-    ? event.payload as Record<string, unknown>
-    : null;
-
+  const eventType = asString(event.type) ?? "";
+  const payload = asRecord(event.payload);
   if (!eventType.startsWith("ticket.") || !payload) {
     return json(400, { error: "Expected a Tickety ticket event" });
   }
 
-  const ticketId = typeof payload.ticketId === "string" ? payload.ticketId : null;
+  // Tickety supplies two different identifiers:
+  // payload.ticketId is its internal ticket reference;
+  // payload.channel.id is the Discord channel ID stored by PRIME CITY appointments.
+  const ticketyTicketId = asString(payload.ticketId);
+  const channel = asRecord(payload.channel);
+  const discordChannelId = asString(channel?.id);
   const eventHash = await sha256(rawBody);
+
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { error } = await supabase.from("tickety_event_inbox").upsert({
+  const { error: storeError } = await supabase.from("tickety_event_inbox").upsert({
     event_hash: eventHash,
     event_type: eventType,
-    ticket_id: ticketId,
+    ticket_id: ticketyTicketId,
     payload,
     received_at: new Date().toISOString(),
     processing_status: "received",
+    processing_error: null,
+    processed_at: null,
   }, { onConflict: "event_hash", ignoreDuplicates: true });
 
-  if (error) {
-    console.error("Could not store Tickety event:", error.message);
+  if (storeError) {
+    console.error("Could not store Tickety event:", storeError.message);
     return json(500, { error: "Could not store event" });
   }
 
-  // A claim confirms a matching property appointment using the original claimant's Discord ID.
-  // Do not infer the claimant from ticket creator or closer fields.
-  if (eventType === "ticket.claim") {
-    const claimedBy = typeof payload.claimedBy === "string" ? payload.claimedBy : null;
-    if (ticketId && claimedBy) {
-      const { error: claimError } = await supabase.rpc("process_property_tickety_claim", {
-        p_ticket_id: ticketId,
-        p_claimed_by_discord_id: claimedBy,
-      });
-      if (claimError) {
-        console.error("Could not link Tickety claim to property appointment:", claimError.message);
-        return json(500, { error: "Event stored, but appointment claim processing failed" });
-      }
-    }
+  if (eventType !== "ticket.claim") {
+    await supabase.from("tickety_event_inbox")
+      .update({ processing_status: "ignored", processing_error: "Event type does not require appointment claim processing.", processed_at: new Date().toISOString() })
+      .eq("event_hash", eventHash);
+    return json(200, { success: true, ignored: true });
   }
 
-  return json(200, { success: true });
+  const claimedBy = asString(payload.claimedBy);
+  if (!discordChannelId || !claimedBy) {
+    const reason = !discordChannelId
+      ? "Claim event did not contain payload.channel.id."
+      : "Claim event did not contain payload.claimedBy.";
+    await supabase.from("tickety_event_inbox")
+      .update({ processing_status: "ignored", processing_error: reason, processed_at: new Date().toISOString() })
+      .eq("event_hash", eventHash);
+    console.warn(reason, { ticketyTicketId });
+    return json(200, { success: true, appointmentLinked: false, reason });
+  }
+
+  // Match the appointment by its Discord channel ID and the claimant by their Discord user ID.
+  const { data: linkedCount, error: claimError } = await supabase.rpc("process_property_tickety_claim", {
+    p_ticket_id: discordChannelId,
+    p_claimed_by_discord_id: claimedBy,
+  });
+
+  if (claimError) {
+    console.error("Could not link Tickety claim to property appointment:", claimError.message);
+    await supabase.from("tickety_event_inbox")
+      .update({ processing_status: "failed", processing_error: claimError.message, processed_at: new Date().toISOString() })
+      .eq("event_hash", eventHash);
+    return json(500, { error: "Event stored, but appointment claim processing failed" });
+  }
+
+  const linked = Number(linkedCount ?? 0) > 0;
+  const processingError = linked
+    ? null
+    : "No appointment was updated. Check that the Discord channel ID matches discord_ticket_id and claimedBy belongs to an active linked agent.";
+
+  await supabase.from("tickety_event_inbox")
+    .update({
+      processing_status: linked ? "processed" : "ignored",
+      processing_error: processingError,
+      processed_at: new Date().toISOString(),
+    })
+    .eq("event_hash", eventHash);
+
+  return json(200, {
+    success: true,
+    appointmentLinked: linked,
+    discordChannelId,
+    claimedBy,
+    ticketyTicketId,
+  });
 });
