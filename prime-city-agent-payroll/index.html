@@ -363,7 +363,7 @@ async function performLoad(){
     $('switchDashboard').classList.toggle('hidden',profile.role!=='admin');
     sales = s.data;
     payroll = p.data; promotionAssessments=assessmentRows.data||[];
-    setText('discordLinkNotice',a.data.discord_user_id ? 'Discord ID saved · ' + a.data.discord_user_id + ' · OAuth identity must be verified.' : 'Discord account: not linked');
+    await updateOwnDiscordLinkNotice(a.data);
     const discordLinkButton=$('linkDiscord');
     if(discordLinkButton){discordLinkButton.disabled=false;discordLinkButton.textContent=a.data.discord_user_id?'Verify / Relink Discord OAuth':'Link Discord Account';}
     else console.warn('PRIME CITY: Discord link control is not present in this dashboard version; continuing without the optional control.');
@@ -378,6 +378,36 @@ async function performLoad(){
     renderAgent(); tab('agenthome');
   }
   if(window.initPrimeCityStaffChat)window.initPrimeCityStaffChat(db,profile);
+}
+async function updateOwnDiscordLinkNotice(agent){
+ const notice=$('discordLinkNotice');if(!notice)return;
+ if(!agent?.discord_user_id){notice.className='notice';notice.textContent='Discord account: not linked';return;}
+ notice.className='notice';
+ notice.textContent='Checking Discord OAuth verification…';
+ try{
+  const {data,error}=await db.auth.getUserIdentities();
+  if(error)throw error;
+  const identity=(data?.identities||[]).find(x=>x.provider==='discord');
+  if(!identity){
+   notice.textContent='Discord ID saved · '+agent.discord_user_id+' · OAuth not connected to this login. Select Verify / Relink Discord OAuth.';
+   return;
+  }
+  const identityData=identity.identity_data||{};
+  const verifiedId=String(identityData.sub||identityData.id||identityData.user_id||identity.provider_id||'');
+  if(verifiedId&&verifiedId===String(agent.discord_user_id)){
+   notice.textContent='Discord account verified ✓ · '+agent.discord_user_id;
+   notice.classList.add('status-success');
+  }else if(verifiedId){
+   notice.textContent='Discord identity mismatch · saved ID '+agent.discord_user_id+' · signed-in Discord ID '+verifiedId+'. Contact an administrator before changing either ID.';
+   notice.classList.add('status-warning');
+  }else{
+   notice.textContent='Discord OAuth is connected, but the provider ID could not be compared with the saved agent ID. Verification needs administrator review.';
+   notice.classList.add('status-warning');
+  }
+ }catch(err){
+  notice.textContent='Discord ID saved · verification status could not be checked: '+(err.message||'Unknown error');
+  notice.classList.add('status-warning');
+ }
 }
 function renderAgent(){
  const w=weekBounds(),today=watDate(),rank=agents[0]?.rank||'Estate Agent';
@@ -654,6 +684,7 @@ async function completeDiscordLinkIfPending(){
     if(!error&&data?.success){
      sessionStorage.removeItem('primeCityDiscordLinkPending');
      showMessage('discordLinkMsg','Discord OAuth identity verified and linked successfully.');
+     if(agents[0])await updateOwnDiscordLinkNotice(agents[0]);
      if(isDiscordLinkPopup&&window.opener){window.opener.postMessage({type:'PRIME_CITY_DISCORD_LINKED'},window.location.origin);window.close();}
      return;
     }
