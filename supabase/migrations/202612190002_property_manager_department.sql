@@ -88,6 +88,25 @@ $$;
 revoke all on function public.submit_property_sale(text,numeric,date,uuid) from public,anon;
 grant execute on function public.submit_property_sale(text,numeric,date,uuid) to authenticated;
 
+-- Block direct table inserts/updates as well as RPC submissions for Property Managers.
+create or replace function public.prevent_property_manager_sales()
+returns trigger
+language plpgsql
+security definer
+set search_path=public
+as $
+begin
+  if exists(select 1 from public.agents where id=new.agent_id and rank='Property Manager') then
+    raise exception 'Property Managers do not sell properties and cannot be assigned sales.';
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists prevent_property_manager_sales on public.sales;
+create trigger prevent_property_manager_sales
+before insert or update of agent_id on public.sales
+for each row execute function public.prevent_property_manager_sales();
+
 -- Separate salary settings: no default salary is invented; an administrator sets the agreed amount.
 create table if not exists public.property_manager_pay_settings (
   agent_id uuid primary key references public.agents(id) on delete cascade,
@@ -165,8 +184,9 @@ declare
   v_end date;
   v_count integer;
 begin
-  if public.current_user_role() is distinct from 'admin' then
-    raise exception 'Only administrators can generate Property Manager payroll.';
+  if auth.role() is distinct from 'service_role'
+     and public.current_user_role() is distinct from 'admin' then
+    raise exception 'Only administrators or the payroll service can generate Property Manager payroll.';
   end if;
   v_start:=v_today-(extract(isodow from v_today)::integer-1);
   v_end:=v_start+6;
