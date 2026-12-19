@@ -22,6 +22,13 @@ const result = await request('rpc/admin_refresh_weekly_payroll', {
   body:JSON.stringify({p_week_start:weekStart,p_week_end:weekEnd,p_through_date:weekEnd})
 });
 if(!result?.success) throw new Error(result?.message||'Weekly payroll refresh failed.');
+const managerPayroll = await request('rpc/admin_generate_property_manager_payroll', {
+  method:'POST',
+  body:JSON.stringify({})
+});
+if(!managerPayroll?.success) throw new Error(managerPayroll?.message||'Property Manager salary payroll generation failed.');
+console.log(`Property Manager payroll generated for ${managerPayroll.week_start}–${managerPayroll.week_end}. New statements: ${managerPayroll.rows_created}.`);
+
 const runRows=await request(`payroll_runs?week_start=eq.${weekStart}&select=id,discord_report_sent_at`);
 if(!runRows.length) throw new Error('Payroll summary was not found after refresh.');
 const run=runRows[0];
