@@ -325,6 +325,24 @@ function render(){
  const activeProps=properties.filter(p=>p.status==='active');
  ['documentProperty','noteProperty'].forEach(id=>$(id).innerHTML='<option value="">Select property</option>'+activeProps.map(p=>'<option value="'+p.id+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join(''));
  $('sendAgreementProperty').innerHTML='<option value="">Select active property</option>'+activeProps.map(p=>'<option value="'+p.id+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join('');
+ // Populate appointment property choices from active property records.
+ const appointmentSelect=$('appointmentProperty');
+ if(appointmentSelect){
+  const previousProperty=appointmentSelect.value;
+  appointmentSelect.innerHTML='<option value="">Select active property</option>'+activeProps.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join('');
+  if(activeProps.some(p=>p.id===previousProperty))appointmentSelect.value=previousProperty;
+  const refreshAppointmentObligations=()=>{
+   const selectedId=appointmentSelect.value;
+   const obligationSelect=$('appointmentObligation');
+   if(!obligationSelect)return;
+   const previousObligation=obligationSelect.value;
+   const linked=obligations.filter(o=>o.property_id===selectedId&&!['paid','waived'].includes(o.status));
+   obligationSelect.innerHTML='<option value="">No specific tax period</option>'+linked.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.period_start||'')+(o.period_end?' – '+esc(o.period_end):'')+' · Due '+esc(o.due_date)+' · Outstanding '+money(paymentRemaining(o))+'</option>').join('');
+   if(linked.some(o=>o.id===previousObligation))obligationSelect.value=previousObligation;
+  };
+  appointmentSelect.onchange=refreshAppointmentObligations;
+  refreshAppointmentObligations();
+ }
  const openObligations=obligations.filter(o=>!['paid','waived'].includes(o.status));
  ['disputeObligation','waiverObligation'].forEach(id=>$(id).innerHTML='<option value="">Select tax period</option>'+openObligations.map(o=>{const p=properties.find(x=>x.id===o.property_id);return '<option value="'+o.id+'">'+esc(p?.property_ref||'Property')+' · '+o.due_date+' · Outstanding '+money(paymentRemaining(o))+'</option>'}).join(''));
  $('waiverRequestAdmin').classList.toggle('hidden',!isAdmin);
