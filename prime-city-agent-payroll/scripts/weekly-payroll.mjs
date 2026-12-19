@@ -39,7 +39,7 @@ const agentBonusPayroll = await request('rpc/admin_generate_agent_bonus_payroll'
   body:JSON.stringify({})
 });
 if(!agentBonusPayroll?.success) throw new Error(agentBonusPayroll?.message||'Estate Agent performance bonus payroll generation failed.');
-console.log(`Estate Agent performance bonus payroll generated for ${agentBonusPayroll.week_start}–${agentBonusPayroll.week_end}. New statements: ${agentBonusPayroll.rows_created}.`);
+console.log(`Estate Agent performance bonus payroll generated for ${agentBonusPayroll.week_start}–${agentBonusPayroll.week_end}. Agent payroll rows updated: ${agentBonusPayroll.rows_updated}.`);
 
 const runRows=await request(`payroll_runs?week_start=eq.${weekStart}&select=id,discord_report_sent_at`);
 if(!runRows.length) throw new Error('Payroll summary was not found after refresh.');
@@ -54,11 +54,12 @@ const managerRows=await request(`property_manager_payroll_rows?week_start=eq.${w
 const managerTotal=managerRows.reduce((sum,row)=>sum+Number(row.total_amount||0),0);
 const headRows=await request(`head_management_payroll_rows?week_start=eq.${weekStart}&select=performance_score,bonus_amount,payment_status,agents(name)`);
 const headManagementTotal=headRows.reduce((sum,row)=>sum+Number(row.bonus_amount||0),0);
-const agentBonusRows=await request(`agent_bonus_payroll_rows?week_start=eq.${weekStart}&select=performance_score,bonus_amount,payment_status,agents(name)`);
-const agentBonusTotal=agentBonusRows.reduce((sum,row)=>sum+Number(row.bonus_amount||0),0);
-const agentBonusLines=agentBonusRows.length
-  ? agentBonusRows.map(row=>`**${row.agents?.name||'Estate Agent'}** — Score ${row.performance_score==null?'Awaiting review':Number(row.performance_score).toFixed(2)+'/5'} · Performance bonus **${fmtMoney(row.bonus_amount)}** · ${String(row.payment_status).toUpperCase()}`).join('\\n')
-  : 'No Estate Agent performance bonus statements configured this week.';
+const agentPayrollRows=await request(`payroll_agent_rows?week_start=eq.${weekStart}&select=properties_sold,sales_total,commission_total,bonus_amount,performance_score,payment_status,agents(name)`);
+const agentBonusTotal=agentPayrollRows.reduce((sum,row)=>sum+Number(row.bonus_amount||0),0);
+const agentPayrollTotal=agentPayrollRows.reduce((sum,row)=>sum+Number(row.commission_total||0)+Number(row.bonus_amount||0),0);
+const agentPayrollLines=agentPayrollRows.length
+  ? agentPayrollRows.map(row=>`**${row.agents?.name||'Estate Agent'}** — ${row.properties_sold} sold · Commission ${fmtMoney(row.commission_total)} · Bonus ${fmtMoney(row.bonus_amount)} · **Total ${fmtMoney(Number(row.commission_total||0)+Number(row.bonus_amount||0))}** · ${String(row.payment_status).toUpperCase()}`).join('\\n')
+  : 'No Estate Agent payroll statements configured this week.';
 const headLines=headRows.length
   ? headRows.map(row=>`**${row.agents?.name||'Head of Real Estate'}** — Score ${row.performance_score==null?'Awaiting review':Number(row.performance_score).toFixed(2)+'/5'} · Management bonus **${fmtMoney(row.bonus_amount)}** · ${String(row.payment_status).toUpperCase()}`).join('\\n')
   : 'No Head of Real Estate management bonus statement configured this week.';
@@ -66,11 +67,7 @@ const managerLines=managerRows.length
   ? managerRows.map(row=>`**${row.agents?.name||'Property Manager'}** — Base ${fmtMoney(row.base_salary)} · Bonus ${fmtMoney(row.bonus_amount)} · Total **${fmtMoney(row.total_amount)}** · ${String(row.payment_status).toUpperCase()}`).join('\n')
   : 'No Property Manager salary statements configured this week.';
 const lines=rows.length?rows.map(a=>`**${a.agent}** — ${a.properties_sold} sold · Sales ${fmtMoney(a.sales_total)} · Commission **${fmtMoney(a.commission_total)}**`).join('\n'):'No confirmed property sales this week.';
-const content=`👑 **PRIME CITY REAL ESTATE**\n📊 **WEEKLY PAYROLL · FINAL**\nWeek: ${weekStart} to ${weekEnd} (WAT)\n\n**ESTATE AGENT COMMISSIONS**\n${lines}\n\n**PROPERTY MANAGEMENT SALARIES**\n${managerLines}\n**TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\n\n**HEAD OF REAL ESTATE MANAGEMENT BONUS**\n${headLines}\n**TOTAL HEAD MANAGEMENT BONUS: ${fmtMoney(headManagementTotal)}**
-
-**ESTATE AGENT PERFORMANCE BONUSES**
-${agentBonusLines}
-**TOTAL ESTATE AGENT PERFORMANCE BONUS: ${fmtMoney(agentBonusTotal)}**\n\n**BUSINESS TOTALS**\nProperties sold: **${result.properties_sold}**\nTotal sales: **${fmtMoney(result.sales_total)}**\nCommission rate: **5%**\n💰 **TOTAL AGENT COMMISSION PAYOUT: ${fmtMoney(result.commission_total)}**\n💼 **TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\n**HEAD MANAGEMENT BONUS PAYOUT: ${fmtMoney(headManagementTotal)}**\n**COMBINED PAYROLL: ${fmtMoney(Number(result.commission_total)+managerTotal+headManagementTotal+agentBonusTotal)}**`;
+const content=`👑 **PRIME CITY REAL ESTATE**\\n📊 **WEEKLY PAYROLL · FINAL**\\nWeek: ${weekStart} to ${weekEnd} (WAT)\\n\\n**ESTATE AGENT PAYROLL (COMMISSION + PERFORMANCE BONUS)**\\n${agentPayrollLines}\\n**TOTAL ESTATE AGENT PAYOUT: ${fmtMoney(agentPayrollTotal)}**\\n\\n**PROPERTY MANAGEMENT SALARIES**\\n${managerLines}\\n**TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\\n\\n**HEAD OF REAL ESTATE MANAGEMENT BONUS**\\n${headLines}\\n**TOTAL HEAD MANAGEMENT BONUS: ${fmtMoney(headManagementTotal)}**\\n\\n**BUSINESS TOTALS**\\nProperties sold: **${result.properties_sold}**\\nTotal sales: **${fmtMoney(result.sales_total)}**\\nCommission rate: **5%**\\n**COMBINED PAYROLL: ${fmtMoney(agentPayrollTotal+managerTotal+headManagementTotal)}**`;
 const discord=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});
 if(!discord.ok) throw new Error(`Discord webhook failed (${discord.status}): ${await discord.text()}`);
 const queued=await fetch(`${url}/rest/v1/rpc/queue_prime_city_payroll_generated`,{
