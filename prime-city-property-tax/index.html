@@ -379,65 +379,7 @@ $('printTaxReport').onclick=()=>window.print();
 
 function updateGeneratedPaymentOptions(){const propertyId=$('generateProperty')?.value;const approved=payments.filter(x=>x.status==='approved'&&obligations.some(o=>o.id===x.obligation_id&&o.property_id===propertyId)).sort((a,b)=>new Date(b.received_at)-new Date(a.received_at));$('generatePayment').innerHTML='<option value="">Latest approved payment</option>'+approved.map(p=>'<option value="'+p.id+'">'+esc(p.payment_reference||p.id.slice(0,8))+' · '+money(p.amount_received)+' · '+new Date(p.received_at).toLocaleDateString()+'</option>').join('');$('generatePaymentWrap').classList.toggle('hidden',!['payment_receipt','proof_of_payment'].includes($('generateDocumentType').value));}
 $('generateProperty').addEventListener('change',updateGeneratedPaymentOptions);$('generateDocumentType').addEventListener('change',updateGeneratedPaymentOptions);
-function primeDocumentPage(title,ref,body,notice=''){const now=new Date(),issued=now.toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'long',timeStyle:'short'});const docRef='PC-'+now.toISOString().slice(0,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,7).toUpperCase();const w=window.open('','_blank');if(!w){pcAlert('Please allow pop-ups to generate your document.');return;}w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+' · PRIME CITY</title><style>@page{size:A4;margin:18mm}*{box-sizing:border-box}body{margin:0;background:#fff;font:14px/1.65 Arial,sans-serif;color:#43333a}.sheet{max-width:800px;margin:0 auto;border:1px solid #f0dce3;padding:34px 40px;min-height:950px;position:relative}.masthead{padding:20px 24px;background:linear-gradient(115deg,#f8e5eb,#f4dce5 55%,#e6f2e9);border-bottom:4px solid #e9b2c4;border-radius:12px}.brand{font-size:22px;font-weight:900;letter-spacing:1px;color:#684554}.brand small{display:block;font-size:10px;letter-spacing:3px;color:#956777;margin-top:4px}.doc-title{margin:30px 0 5px;color:#8f4858;font-size:25px;text-transform:uppercase;letter-spacing:1px}.meta{color:#806f77;font-size:11px}.notice{margin:20px 0;padding:12px 15px;background:#fff0f5;border-left:4px solid #d997ae;color:#805669;font-size:12px}.section{margin:24px 0}.section h3{color:#8f4858;border-bottom:1px solid #f0dce3;padding-bottom:6px;font-size:13px;text-transform:uppercase;letter-spacing:1px}.details{width:100%;border-collapse:collapse}.details td{padding:9px 10px;border-bottom:1px solid #f2e5e9;vertical-align:top}.details td:first-child{width:34%;font-weight:bold;color:#806f77}.details th{background:#fff0f5;color:#805669;text-align:left;padding:9px}.details td.num{text-align:right}.signatures{display:flex;gap:35px;margin-top:65px}.sig{flex:1;border-top:1px solid #8f7780;padding-top:8px;font-size:11px;color:#806f77}.footer{position:absolute;left:40px;right:40px;bottom:25px;border-top:1px solid #f0dce3;padding-top:10px;color:#9b8490;font-size:10px;display:flex;justify-content:space-between}.pill{display:inline-block;background:#e5f2e9;color:#397354;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:bold}.pink{color:#8f4858;font-weight:bold}.total{font-size:22px;color:#8f4858;font-weight:900}.small{font-size:11px;color:#806f77}.receipt-banner{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:24px 0 18px;padding:20px 22px;background:linear-gradient(110deg,#fff0f5 0%,#f8e5eb 58%,#e5f2e9 100%);border:1px solid #edcbd7;border-left:6px solid #d997ae;border-radius:12px}.receipt-banner .label{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#805669;text-transform:uppercase}.receipt-banner .amount{font-size:29px;line-height:1.2;color:#8f4858;font-weight:900;margin-top:5px}.receipt-seal{min-width:105px;text-align:center;padding:13px 10px;border:2px solid #83b99a;border-radius:10px;background:#f0f8f2;color:#397354;font-size:11px;font-weight:900;letter-spacing:.8px;transform:rotate(-3deg)}.receipt-status{display:inline-flex;align-items:center;gap:7px;background:#e5f2e9;color:#397354;border:1px solid #b9d9c4;border-radius:20px;padding:7px 13px;font-size:10px;font-weight:900;letter-spacing:.8px}.receipt-status:before{content:\'✓\';display:inline-grid;place-items:center;width:16px;height:16px;background:#397354;color:#fff;border-radius:50%;font-size:11px}.receipt-note{margin-top:18px;padding:12px 15px;background:#fff0f5;border:1px solid #edcbd7;border-radius:8px;color:#805669;font-size:11px}@media print{body{background:#fff}.sheet{border:0;min-height:0;padding:0}.footer{position:fixed;bottom:0}}</style></head><body><main class="sheet"><header class="masthead"><div class="brand">PRIME CITY REAL ESTATE<small>PROPERTY MANAGEMENT · OWNERSHIP · TAX RECORDS</small></div></header><h1 class="doc-title">'+esc(title)+'</h1><div class="meta">Document reference: '+docRef+' &nbsp; | &nbsp; Issued: '+esc(issued)+' WAT</div>'+(notice?'<div class="notice">'+esc(notice)+'</div>':'')+body+'<footer class="footer"><span>PRIME CITY REAL ESTATE · OFFICIAL PROPERTY RECORD</span><span>'+docRef+'</span></footer></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script><script>
-/* PRIME CITY shared navigation helpers: searchable long tables and back-to-top. */
-(function(){
- const root=document.getElementById('app')||document.getElementById('dashboardContent')||document.getElementById('propertyDashboardWorkspace');
- if(!root)return;
- let scanTimer=0;
- function enhanceTables(){
-  root.querySelectorAll('.tablewrap').forEach(function(wrap){
-   const table=wrap.querySelector('table');
-   const body=table&&table.tBodies&&table.tBodies[0];
-   if(!body)return;
-   let tools=wrap.previousElementSibling;
-   if(!tools||!tools.classList.contains('table-tools')){
-    tools=document.createElement('div');
-    tools.className='table-tools';
-    tools.innerHTML='<label>⌕ <span class="table-tools-label">Find in this list</span><input class="pc-table-search" type="search" placeholder="Search names, references, statuses…" autocomplete="off"></label><span class="table-tools-count" aria-live="polite"></span><button class="table-tools-clear" type="button">Clear</button>';
-    wrap.parentNode.insertBefore(tools,wrap);
-    tools.querySelector('.table-tools-clear').addEventListener('click',function(){const input=tools.querySelector('.pc-table-search');input.value='';filterTable(input);input.focus();});
-   }
-   const input=tools.querySelector('.pc-table-search');
-   const rows=Array.from(body.rows);
-   const query=(input.value||'').trim().toLocaleLowerCase();
-   let visible=0;
-   rows.forEach(function(row){const show=!query||row.textContent.toLocaleLowerCase().includes(query);row.hidden=!show;if(show)visible++;});
-   tools.querySelector('.table-tools-count').textContent=query?'Showing '+visible+' of '+rows.length+' records':rows.length+' records';
-   tools.hidden=rows.length<5;
-  });
- }
- function filterTable(input){
-  const wrap=input.closest('.table-tools')?.nextElementSibling;
-  if(!wrap||!wrap.classList.contains('tablewrap'))return;
-  const body=wrap.querySelector('tbody');if(!body)return;
-  const q=input.value.trim().toLocaleLowerCase();let visible=0;const rows=Array.from(body.rows);
-  rows.forEach(row=>{const show=!q||row.textContent.toLocaleLowerCase().includes(q);row.hidden=!show;if(show)visible++;});
-  const count=input.closest('.table-tools').querySelector('.table-tools-count');
-  if(count)count.textContent=q?'Showing '+visible+' of '+rows.length+' records':rows.length+' records';
- }
- root.addEventListener('input',function(e){if(e.target.matches('.pc-table-search'))filterTable(e.target);});
- root.addEventListener('keydown',function(e){
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
-   const search=Array.from(root.querySelectorAll('.pc-table-search')).find(el=>!el.closest('.table-tools').hidden);
-   if(search){e.preventDefault();search.focus();}
-  }
- });
- const observer=new MutationObserver(function(){clearTimeout(scanTimer);scanTimer=setTimeout(enhanceTables,80);});
- observer.observe(root,{childList:true,subtree:true});
- enhanceTables();
- const back=document.createElement('button');back.type='button';back.className='pc-back-top';back.setAttribute('aria-label','Back to top');back.title='Back to top';back.textContent='↑';document.body.appendChild(back);
- back.addEventListener('click',function(){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
- let scrollTimer=false;
- window.addEventListener('scroll',function(){if(scrollTimer)return;scrollTimer=true;requestAnimationFrame(function(){back.classList.toggle('visible',window.scrollY>500);scrollTimer=false;});},{passive:true});
- // Give navigation buttons consistent accessible pressed state.
- root.querySelectorAll('.tabs').forEach(function(nav){
-  nav.querySelectorAll('button').forEach(function(button){button.setAttribute('aria-pressed',button.classList.contains('active')?'true':'false');});
-  const navObserver=new MutationObserver(function(){nav.querySelectorAll('button').forEach(function(button){button.setAttribute('aria-pressed',button.classList.contains('active')?'true':'false');});});
-  navObserver.observe(nav,{attributes:true,subtree:true,attributeFilter:['class']});
- });
-})();
-</script></body></html>');w.document.close();}
+function primeDocumentPage(title,ref,body,notice=''){const now=new Date(),issued=now.toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'long',timeStyle:'short'});const docRef='PC-'+now.toISOString().slice(0,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,7).toUpperCase();const w=window.open('','_blank');if(!w){pcAlert('Please allow pop-ups to generate your document.');return;}w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+' · PRIME CITY</title><style>@page{size:A4;margin:18mm}*{box-sizing:border-box}body{margin:0;background:#fff;font:14px/1.65 Arial,sans-serif;color:#43333a}.sheet{max-width:800px;margin:0 auto;border:1px solid #f0dce3;padding:34px 40px;min-height:950px;position:relative}.masthead{padding:20px 24px;background:linear-gradient(115deg,#f8e5eb,#f4dce5 55%,#e6f2e9);border-bottom:4px solid #e9b2c4;border-radius:12px}.brand{font-size:22px;font-weight:900;letter-spacing:1px;color:#684554}.brand small{display:block;font-size:10px;letter-spacing:3px;color:#956777;margin-top:4px}.doc-title{margin:30px 0 5px;color:#8f4858;font-size:25px;text-transform:uppercase;letter-spacing:1px}.meta{color:#806f77;font-size:11px}.notice{margin:20px 0;padding:12px 15px;background:#fff0f5;border-left:4px solid #d997ae;color:#805669;font-size:12px}.section{margin:24px 0}.section h3{color:#8f4858;border-bottom:1px solid #f0dce3;padding-bottom:6px;font-size:13px;text-transform:uppercase;letter-spacing:1px}.details{width:100%;border-collapse:collapse}.details td{padding:9px 10px;border-bottom:1px solid #f2e5e9;vertical-align:top}.details td:first-child{width:34%;font-weight:bold;color:#806f77}.details th{background:#fff0f5;color:#805669;text-align:left;padding:9px}.details td.num{text-align:right}.signatures{display:flex;gap:35px;margin-top:65px}.sig{flex:1;border-top:1px solid #8f7780;padding-top:8px;font-size:11px;color:#806f77}.footer{position:absolute;left:40px;right:40px;bottom:25px;border-top:1px solid #f0dce3;padding-top:10px;color:#9b8490;font-size:10px;display:flex;justify-content:space-between}.pill{display:inline-block;background:#e5f2e9;color:#397354;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:bold}.pink{color:#8f4858;font-weight:bold}.total{font-size:22px;color:#8f4858;font-weight:900}.small{font-size:11px;color:#806f77}.receipt-banner{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:24px 0 18px;padding:20px 22px;background:linear-gradient(110deg,#fff0f5 0%,#f8e5eb 58%,#e5f2e9 100%);border:1px solid #edcbd7;border-left:6px solid #d997ae;border-radius:12px}.receipt-banner .label{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#805669;text-transform:uppercase}.receipt-banner .amount{font-size:29px;line-height:1.2;color:#8f4858;font-weight:900;margin-top:5px}.receipt-seal{min-width:105px;text-align:center;padding:13px 10px;border:2px solid #83b99a;border-radius:10px;background:#f0f8f2;color:#397354;font-size:11px;font-weight:900;letter-spacing:.8px;transform:rotate(-3deg)}.receipt-status{display:inline-flex;align-items:center;gap:7px;background:#e5f2e9;color:#397354;border:1px solid #b9d9c4;border-radius:20px;padding:7px 13px;font-size:10px;font-weight:900;letter-spacing:.8px}.receipt-status:before{content:\'✓\';display:inline-grid;place-items:center;width:16px;height:16px;background:#397354;color:#fff;border-radius:50%;font-size:11px}.receipt-note{margin-top:18px;padding:12px 15px;background:#fff0f5;border:1px solid #edcbd7;border-radius:8px;color:#805669;font-size:11px}@media print{body{background:#fff}.sheet{border:0;min-height:0;padding:0}.footer{position:fixed;bottom:0}}</style></head><body><main class="sheet"><header class="masthead"><div class="brand">PRIME CITY REAL ESTATE<small>PROPERTY MANAGEMENT · OWNERSHIP · TAX RECORDS</small></div></header><h1 class="doc-title">'+esc(title)+'</h1><div class="meta">Document reference: '+docRef+' &nbsp; | &nbsp; Issued: '+esc(issued)+' WAT</div>'+(notice?'<div class="notice">'+esc(notice)+'</div>':'')+body+'<footer class="footer"><span>PRIME CITY REAL ESTATE · OFFICIAL PROPERTY RECORD</span><span>'+docRef+'</span></footer></main><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>');w.document.close();}
 /* Add a visible indicator to every labelled form field, including fields rendered later. */
 (function(){
  function markFieldRequirements(root){
@@ -518,4 +460,62 @@ $('paymentForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySel
 
 $('logout').onclick=()=>db.auth.signOut();
 
+</script><script>
+/* PRIME CITY shared navigation helpers: searchable long tables and back-to-top. */
+(function(){
+ const root=document.getElementById('app')||document.getElementById('dashboardContent')||document.getElementById('propertyDashboardWorkspace');
+ if(!root)return;
+ let scanTimer=0;
+ function enhanceTables(){
+  root.querySelectorAll('.tablewrap').forEach(function(wrap){
+   const table=wrap.querySelector('table');
+   const body=table&&table.tBodies&&table.tBodies[0];
+   if(!body)return;
+   let tools=wrap.previousElementSibling;
+   if(!tools||!tools.classList.contains('table-tools')){
+    tools=document.createElement('div');
+    tools.className='table-tools';
+    tools.innerHTML='<label>⌕ <span class="table-tools-label">Find in this list</span><input class="pc-table-search" type="search" placeholder="Search names, references, statuses…" autocomplete="off"></label><span class="table-tools-count" aria-live="polite"></span><button class="table-tools-clear" type="button">Clear</button>';
+    wrap.parentNode.insertBefore(tools,wrap);
+    tools.querySelector('.table-tools-clear').addEventListener('click',function(){const input=tools.querySelector('.pc-table-search');input.value='';filterTable(input);input.focus();});
+   }
+   const input=tools.querySelector('.pc-table-search');
+   const rows=Array.from(body.rows);
+   const query=(input.value||'').trim().toLocaleLowerCase();
+   let visible=0;
+   rows.forEach(function(row){const show=!query||row.textContent.toLocaleLowerCase().includes(query);row.hidden=!show;if(show)visible++;});
+   tools.querySelector('.table-tools-count').textContent=query?'Showing '+visible+' of '+rows.length+' records':rows.length+' records';
+   tools.hidden=rows.length<5;
+  });
+ }
+ function filterTable(input){
+  const wrap=input.closest('.table-tools')?.nextElementSibling;
+  if(!wrap||!wrap.classList.contains('tablewrap'))return;
+  const body=wrap.querySelector('tbody');if(!body)return;
+  const q=input.value.trim().toLocaleLowerCase();let visible=0;const rows=Array.from(body.rows);
+  rows.forEach(row=>{const show=!q||row.textContent.toLocaleLowerCase().includes(q);row.hidden=!show;if(show)visible++;});
+  const count=input.closest('.table-tools').querySelector('.table-tools-count');
+  if(count)count.textContent=q?'Showing '+visible+' of '+rows.length+' records':rows.length+' records';
+ }
+ root.addEventListener('input',function(e){if(e.target.matches('.pc-table-search'))filterTable(e.target);});
+ root.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+   const search=Array.from(root.querySelectorAll('.pc-table-search')).find(el=>!el.closest('.table-tools').hidden);
+   if(search){e.preventDefault();search.focus();}
+  }
+ });
+ const observer=new MutationObserver(function(){clearTimeout(scanTimer);scanTimer=setTimeout(enhanceTables,80);});
+ observer.observe(root,{childList:true,subtree:true});
+ enhanceTables();
+ const back=document.createElement('button');back.type='button';back.className='pc-back-top';back.setAttribute('aria-label','Back to top');back.title='Back to top';back.textContent='↑';document.body.appendChild(back);
+ back.addEventListener('click',function(){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+ let scrollTimer=false;
+ window.addEventListener('scroll',function(){if(scrollTimer)return;scrollTimer=true;requestAnimationFrame(function(){back.classList.toggle('visible',window.scrollY>500);scrollTimer=false;});},{passive:true});
+ // Give navigation buttons consistent accessible pressed state.
+ root.querySelectorAll('.tabs').forEach(function(nav){
+  nav.querySelectorAll('button').forEach(function(button){button.setAttribute('aria-pressed',button.classList.contains('active')?'true':'false');});
+  const navObserver=new MutationObserver(function(){nav.querySelectorAll('button').forEach(function(button){button.setAttribute('aria-pressed',button.classList.contains('active')?'true':'false');});});
+  navObserver.observe(nav,{attributes:true,subtree:true,attributeFilter:['class']});
+ });
+})();
 </script></body></html>
