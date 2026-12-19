@@ -101,14 +101,14 @@ returns trigger
 language plpgsql
 security definer
 set search_path=public
-as $
+as $pm_guard$
 begin
   if exists(select 1 from public.agents where id=new.agent_id and rank='Property Manager') then
     raise exception 'Property Managers do not sell properties and cannot be assigned sales.';
   end if;
   return new;
 end;
-$;
+$pm_guard$;
 drop trigger if exists prevent_property_manager_sales on public.sales;
 create trigger prevent_property_manager_sales
 before insert or update of agent_id on public.sales
