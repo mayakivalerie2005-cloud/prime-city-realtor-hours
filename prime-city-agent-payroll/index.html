@@ -337,7 +337,11 @@ async function performLoad(){
       db.from('agent_performance_reviews').select('*,agents(name)').order('review_date',{ascending:false}),
       db.from('agent_rank_history').select('*,agents(name)').order('changed_at',{ascending:false}),
       db.from('payroll_agent_rows').select('*,agents(name)').order('week_start',{ascending:false}),
-      db.from('agent_applications').select('*').eq('status','pending').order('created_at',{ascending:true}),\n      db.from('property_manager_pay_settings').select('*'),\n      db.from('property_manager_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false}),\n      db.from('property_manager_reviews').select('*,agents(name)').order('review_date',{ascending:false})\n    ]);
+      db.from('agent_applications').select('*').eq('status','pending').order('created_at',{ascending:true}),
+      db.from('property_manager_pay_settings').select('*'),
+      db.from('property_manager_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false}),
+      db.from('property_manager_reviews').select('*,agents(name)').order('review_date',{ascending:false})
+    ]);
 
     if(a.error || s.error || p.error || loginProfiles.error || audit.error || assessmentRows.error || reviewRows.error || rankRows.error || payRows.error || applicationRows.error || managerSettingsRows.error || managerPayRows.error || managerReviewRows.error){
       throw(a.error || s.error || p.error || loginProfiles.error || audit.error || assessmentRows.error || reviewRows.error || rankRows.error || payRows.error || applicationRows.error || managerSettingsRows.error || managerPayRows.error || managerReviewRows.error);
@@ -374,7 +378,10 @@ async function performLoad(){
       db.from('agents').select('*').eq('id',profile.agent_id).single(),
       db.from('sales').select('*').eq('agent_id',profile.agent_id).order('sold_at',{ascending:false}),
       db.from('payroll_agent_rows').select('*').eq('agent_id',profile.agent_id).order('week_start',{ascending:false}),
-      db.from('agent_promotion_assessments').select('*').eq('agent_id',profile.agent_id).order('assessment_date',{ascending:false}),\n      db.from('property_manager_payroll_rows').select('*').eq('agent_id',profile.agent_id).order('week_start',{ascending:false}),\n      db.from('property_manager_reviews').select('*').eq('agent_id',profile.agent_id).order('review_date',{ascending:false})\n    ]);
+      db.from('agent_promotion_assessments').select('*').eq('agent_id',profile.agent_id).order('assessment_date',{ascending:false}),
+      db.from('property_manager_payroll_rows').select('*').eq('agent_id',profile.agent_id).order('week_start',{ascending:false}),
+      db.from('property_manager_reviews').select('*').eq('agent_id',profile.agent_id).order('review_date',{ascending:false})
+    ]);
 
     if(a.error || s.error || p.error || assessmentRows.error || managerPayRows.error || managerReviewRows.error){
       throw(a.error || s.error || p.error || assessmentRows.error || managerPayRows.error || managerReviewRows.error);
