@@ -117,6 +117,28 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important;box-shad
  .welcome-banner{align-items:flex-start}
 }
 @media(prefers-reduced-motion:reduce){.pc-back-top,.tabs button{transition:none}}
+
+/* PRIME CITY TABLE REFINEMENT — calmer spacing, readable columns and less crowding */
+.tablewrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;margin:14px 0 4px;border-radius:14px!important;scrollbar-width:thin;scrollbar-color:#d9a9ba #fbf1f4;-webkit-overflow-scrolling:touch}
+.tablewrap table{width:100%;min-width:720px;table-layout:auto;background:#fff}
+.tablewrap th{padding:11px 12px!important;font-size:9px!important;line-height:1.35;white-space:normal;vertical-align:bottom;position:sticky;top:0;z-index:1}
+.tablewrap td{padding:11px 12px!important;font-size:12px!important;line-height:1.45!important;vertical-align:middle;overflow-wrap:anywhere;word-break:normal}
+.tablewrap td:first-child{min-width:125px}
+.tablewrap td small{display:block;line-height:1.4;overflow-wrap:anywhere}
+.tablewrap td .actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:150px}
+.tablewrap td button{padding:7px 10px;font-size:11px;white-space:nowrap}
+.tablewrap td select{min-width:135px;max-width:190px;font-size:11px!important}
+.tablewrap td input{max-width:180px;min-width:100px}
+.tablewrap tr:last-child td{border-bottom:0}
+.tablewrap tbody tr{transition:background .12s ease}
+.tablewrap tbody tr:nth-child(even){background:#fffafd}
+.tablewrap tbody tr:hover{background:#fff2f6!important}
+.table-tools{gap:8px;margin:12px 0 7px;padding:9px 11px}
+.table-tools-count{font-variant-numeric:tabular-nums}
+@media(min-width:1100px){.tablewrap table{min-width:0}.tablewrap th,.tablewrap td{padding-left:10px!important;padding-right:10px!important}.tablewrap td:first-child{min-width:110px}}
+@media(max-width:760px){.tablewrap{margin-top:10px;border-radius:12px!important}.tablewrap table{min-width:760px}.tablewrap th{padding:10px!important}.tablewrap td{padding:10px!important;font-size:11px!important}.tablewrap td .actions{min-width:135px}.tablewrap td select{min-width:125px}.table-tools{margin-top:12px}}
+@media(max-width:480px){.tablewrap table{min-width:700px}.tablewrap th{font-size:9px!important}.tablewrap td{font-size:11px!important}}
+
 </style></head>
 <body>
 <header class="top"><div class="topin"><div class="brand">👑 PRIME CITY REAL ESTATE<small>AGENT MANAGEMENT & PAYROLL</small></div><div class="right"><span class="tag">WAT · 5% COMMISSION</span><button id="logout" class="soft hidden">Sign out</button></div></div></header>
