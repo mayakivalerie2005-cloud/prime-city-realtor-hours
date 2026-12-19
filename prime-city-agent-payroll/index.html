@@ -154,6 +154,7 @@ function tab(name){
 }
 function agentTab(name){const allowed=['summary','sale','sales','promotion','payroll'];if(!allowed.includes(name))name='summary';document.querySelectorAll('[data-agent-tab]').forEach(b=>b.classList.toggle('active',b.dataset.agentTab===name));allowed.forEach(key=>{const panel=$('agentPage-'+key);if(panel)panel.classList.toggle('hidden',key!==name);});}
 document.querySelectorAll('.tabs [data-tab]').forEach(button=>button.addEventListener('click',()=>tab(button.dataset.tab)));
+document.querySelectorAll('[data-agent-tab]').forEach(button=>button.addEventListener('click',()=>agentTab(button.dataset.agentTab)));
 
 function setPortalLoading(active,message='Loading your PRIME CITY workspace…'){
   const overlay=$('portalLoading');if(!overlay)return;
