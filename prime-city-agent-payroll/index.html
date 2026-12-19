@@ -364,8 +364,9 @@ async function performLoad(){
     sales = s.data;
     payroll = p.data; promotionAssessments=assessmentRows.data||[];
     setText('discordLinkNotice',a.data.discord_user_id ? 'Discord ID saved · ' + a.data.discord_user_id + ' · OAuth identity must be verified.' : 'Discord account: not linked');
-    $('linkDiscord').disabled=false;
-    setText('linkDiscord',a.data.discord_user_id?'Verify / Relink Discord OAuth':'Link Discord Account');
+    const discordLinkButton=$('linkDiscord');
+    if(discordLinkButton){discordLinkButton.disabled=false;discordLinkButton.textContent=a.data.discord_user_id?'Verify / Relink Discord OAuth':'Link Discord Account';}
+    else console.warn('PRIME CITY: Discord link control is not present in this dashboard version; continuing without the optional control.');
 
     $('adminTabs').classList.add('hidden');
     document.querySelectorAll('#adminTabs [data-tab]').forEach(b => b.classList.add('hidden'));
@@ -686,7 +687,7 @@ async function completeDiscordLinkIfPending(){
  })();
  return discordLinkCompletionPromise;
 }
-$('linkDiscord').onclick=window.startDiscordLink;
+const discordLinkButton=$('linkDiscord');if(discordLinkButton)discordLinkButton.onclick=window.startDiscordLink;
 window.updateAgentRank=async(id,rank)=>{if(!RANKS.includes(rank)){toast('Please choose a valid rank.','error');await load();return;}const agent=agents.find(a=>a.id===id);if(!await askConfirm(`Change ${agent?.name||'this agent'} to ${rank}? ${RANK_LIMITS[rank]!=null?'Their daily sales allowance will become '+RANK_LIMITS[rank]+'.':'This rank has no daily sales cap.'}`)){await load();return;}const {error}=await db.from('agents').update({rank}).eq('id',id);if(error){toast(error.message,'error');await load();return;}await load();};
 window.resetAgentPassword=async(id,name)=>{const password=await askInput(`Set a new password for ${name}. Use at least 12 characters:`, '', {title:'Reset agent password',placeholder:'New password (12+ characters)',confirmText:'Continue'});if(password===null)return;if(password.length<12){toast('Password must be at least 12 characters.','error');return;}if(!await askConfirm(`Reset ${name}'s password now? The employee will need the new password to sign in.`))return;try{const {data,error}=await db.functions.invoke('admin-reset-agent-password',{body:{agent_id:id,password}});if(error||!data?.success)throw new Error(data?.error||error?.message||'Password reset failed.');toast(`Password reset successfully for ${name}. Share the new password with them securely.`);}catch(err){toast(err.message||'Password reset failed.','error');}};
 window.permanentlyDeleteAgent=async id=>{const agent=agents.find(a=>a.id===id);if(!agent)return;if(!await askConfirm(`PERMANENTLY DELETE ${agent.name}? This cannot be undone. Their agent profile, login link, individual sales records and individual payroll history will be deleted. Weekly payroll report totals already published will remain.`))return;const typed=await askInput(`Type DELETE to permanently remove ${agent.name}.`, '', {title:'Permanent deletion',placeholder:'Type DELETE to confirm',confirmText:'Delete permanently',danger:true});if(typed!=='DELETE')return toast('Deletion cancelled.');try{const {error}=await db.rpc('admin_permanently_delete_agent',{p_agent_id:id});if(error)throw error;toast('Agent permanently deleted.');showArchivedAgents=false;await load();}catch(err){toast(err.message||'Could not permanently delete agent.','error');}};
