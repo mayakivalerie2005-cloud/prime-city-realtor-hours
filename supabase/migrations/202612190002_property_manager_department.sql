@@ -202,7 +202,9 @@ begin
   from public.agents a
   join public.property_manager_pay_settings s on s.agent_id=a.id and s.active=true
   where a.rank='Property Manager' and a.active=true and a.deleted_at is null
-  on conflict(week_start,agent_id) do nothing;
+  on conflict(week_start,agent_id) do update
+    set base_salary=excluded.base_salary
+    where public.property_manager_payroll_rows.payment_status='unpaid';
   get diagnostics v_count=row_count;
   return jsonb_build_object('success',true,'week_start',v_start,'week_end',v_end,'rows_created',v_count);
 end;
