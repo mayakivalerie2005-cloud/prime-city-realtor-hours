@@ -176,5 +176,6 @@ end;
 $;
 
 grant execute on function public.admin_delete_agent_bonus_review(uuid) to authenticated;
+grant execute on function public.admin_generate_agent_bonus_payroll() to service_role;
 
 commit;
