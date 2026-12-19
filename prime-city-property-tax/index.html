@@ -285,7 +285,7 @@ function render(){
  if(isAdmin){
    $('staffRolesTable').innerHTML=table(['Staff account','Email','Payroll rank','Property authority','Assign role'],staffProfiles.map(s=>{
      const a=staffAgents.find(x=>x.id===s.agent_id);
-     const opts=['Junior Estate Agent','Estate Agent','Senior Estate Agent','Head of Real Estate'].map(r=>'<option value="'+r+'" '+(s.staff_role===r?'selected':'')+'>'+r+'</option>').join('');
+     const opts=['Junior Estate Agent','Estate Agent','Senior Estate Agent','Head of Real Estate',...(a?.rank==='Property Manager'?['Property Manager']:[])].map(r=>'<option value="'+r+'" '+(s.staff_role===r?'selected':'')+'>'+r+'</option>').join('');
      const hasPM=a?.rank==='Property Manager'||(a?.additional_roles||[]).includes('Property Manager');
      return [esc(a?.name||s.user_id),esc(s.login_email||'—'),esc(a?.rank||'—'),esc(s.staff_role||'Not assigned'),'<div class="actions"><select id="role-'+s.user_id+'">'+opts+'</select><button class="gold" onclick="assignStaffRole(\''+s.user_id+'\')">Save primary authority</button><button class="soft" onclick="togglePropertyManagerAccess(\''+s.user_id+'\','+(!hasPM)+')">'+(hasPM?'Remove Property Manager':'Add Property Manager')+'</button></div>'];
    }));
