@@ -213,7 +213,8 @@ let RANK_LIMITS={"Junior Estate Agent":2,"Estate Agent":3,"Senior Estate Agent":
 const RANKS=["Junior Estate Agent","Estate Agent","Senior Estate Agent","Head of Real Estate"];
 const POSITIONS=[...RANKS,"Property Manager"];
 const hasPropertyManagerRole=agent=>agent?.rank==="Property Manager"||(Array.isArray(agent?.additional_roles)&&agent.additional_roles.includes("Property Manager"));
-let managerPaySettings=[],managerPayrollRows=[],managerReviews=[],myManagerPayroll=[],myManagerReviews=[];\nlet headManagementReviews=[],headManagementPayrollRows=[];
+let managerPaySettings=[],managerPayrollRows=[],managerReviews=[],myManagerPayroll=[],myManagerReviews=[];
+let headManagementReviews=[],headManagementPayrollRows=[];
 let dashboardMode=sessionStorage.getItem('primeCityPayrollWorkspace')||'choose',currentUserEmail='';
 function rankOptions(selected){return RANKS.map(r=>`<option value="${r}" ${r===selected?'selected':''}>${r}</option>`).join('')}
 function positionOptions(selected){return POSITIONS.map(r=>`<option value="${r}" ${r===selected?'selected':''}>${r}</option>`).join('')}
@@ -380,7 +381,9 @@ async function performLoad(){
       db.from('agent_applications').select('*').eq('status','pending').order('created_at',{ascending:true}),
       db.from('property_manager_pay_settings').select('*'),
       db.from('property_manager_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false}),
-      db.from('property_manager_reviews').select('*,agents(name)').order('review_date',{ascending:false}),\n      db.from('head_management_reviews').select('*,agents(name)').order('review_date',{ascending:false}),\n      db.from('head_management_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false})
+      db.from('property_manager_reviews').select('*,agents(name)').order('review_date',{ascending:false}),
+      db.from('head_management_reviews').select('*,agents(name)').order('review_date',{ascending:false}),
+      db.from('head_management_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false})
     ]);
 
     if(a.error || s.error || p.error || loginProfiles.error || audit.error || assessmentRows.error || reviewRows.error || rankRows.error || payRows.error || applicationRows.error || managerSettingsRows.error || managerPayRows.error || managerReviewRows.error || headReviewRows.error || headPayRows.error){
@@ -412,7 +415,8 @@ async function performLoad(){
     $('ownAgentLink').classList.toggle('hidden',!!profile.agent_id);
     $('selfLinkEmail').value=currentUserEmail;
     $('switchDashboard').classList.toggle('hidden',!(profile.role==='admin'&&profile.agent_id));
-    render(); renderPerformance(); renderPropertyManagerManagement();\n renderHeadManagement(); tab('overview');
+    render(); renderPerformance(); renderPropertyManagerManagement();
+ renderHeadManagement(); tab('overview');
   } else {
     const [a,s,p,assessmentRows,managerPayRows,managerReviewRows] = await Promise.all([
       db.from('agents').select('*').eq('id',profile.agent_id).single(),
