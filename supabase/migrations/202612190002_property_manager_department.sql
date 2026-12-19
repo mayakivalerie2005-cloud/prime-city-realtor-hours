@@ -31,6 +31,13 @@ begin
   ) then
     raise exception 'Invalid staff role';
   end if;
+  if p_staff_role='Property Manager' and not exists (
+    select 1 from public.profiles p
+    join public.agents a on a.id=p.agent_id
+    where p.user_id=p_user_id and a.rank='Property Manager'
+  ) then
+    raise exception 'Assign the Property Manager position in the Payroll Portal before granting Property Manager authority.';
+  end if;
   update public.profiles set staff_role=p_staff_role where user_id=p_user_id;
   if not found then raise exception 'Staff profile not found'; end if;
   insert into public.property_audit_log(actor_user_id,action,details)
