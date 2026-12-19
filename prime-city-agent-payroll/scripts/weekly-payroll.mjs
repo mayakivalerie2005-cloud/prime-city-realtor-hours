@@ -37,9 +37,15 @@ if(run.discord_report_sent_at){
   process.exit(0);
 }
 const rows=result.breakdown||[];
+const managerRows=await request(`property_manager_payroll_rows?week_start=eq.${weekStart}&select=base_salary,bonus_amount,total_amount,payment_status,agents(name)`);
+const managerTotal=managerRows.reduce((sum,row)=>sum+Number(row.total_amount||0),0);
+const managerLines=managerRows.length
+  ? managerRows.map(row=>`**${row.agents?.name||'Property Manager'}** — Base ${fmtMoney(row.base_salary)} · Bonus ${fmtMoney(row.bonus_amount)} · Total **${fmtMoney(row.total_amount)}** · ${String(row.payment_status).toUpperCase()}`).join('\\n')
+  : 'No Property Manager salary statements configured this week.';
+
 const fmtMoney=n=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Number(n||0));
 const lines=rows.length?rows.map(a=>`**${a.agent}** — ${a.properties_sold} sold · Sales ${fmtMoney(a.sales_total)} · Commission **${fmtMoney(a.commission_total)}**`).join('\n'):'No confirmed property sales this week.';
-const content=`👑 **PRIME CITY REAL ESTATE**\n📊 **WEEKLY AGENT PAYROLL · FINAL**\nWeek: ${weekStart} to ${weekEnd} (WAT)\n\n${lines}\n\n**BUSINESS TOTALS**\nProperties sold: **${result.properties_sold}**\nTotal sales: **${fmtMoney(result.sales_total)}**\nCommission rate: **5%**\n💰 **TOTAL AGENT PAYOUT: ${fmtMoney(result.commission_total)}**`;
+const content=`👑 **PRIME CITY REAL ESTATE**\n📊 **WEEKLY PAYROLL · FINAL**\nWeek: ${weekStart} to ${weekEnd} (WAT)\n\n**ESTATE AGENT COMMISSIONS**\n${lines}\n\n**PROPERTY MANAGEMENT SALARIES**\n${managerLines}\n**TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\n\n**BUSINESS TOTALS**\nProperties sold: **${result.properties_sold}**\nTotal sales: **${fmtMoney(result.sales_total)}**\nCommission rate: **5%**\n💰 **TOTAL AGENT COMMISSION PAYOUT: ${fmtMoney(result.commission_total)}**\n💼 **TOTAL PROPERTY MANAGEMENT PAYOUT: ${fmtMoney(managerTotal)}**\n**COMBINED PAYROLL: ${fmtMoney(Number(result.commission_total)+managerTotal)}**`;
 const discord=await fetch(webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});
 if(!discord.ok) throw new Error(`Discord webhook failed (${discord.status}): ${await discord.text()}`);
 const queued=await fetch(`${url}/rest/v1/rpc/queue_prime_city_payroll_generated`,{
