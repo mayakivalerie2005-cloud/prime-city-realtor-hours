@@ -388,7 +388,6 @@ async function performLoad(){
       db.from('property_manager_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false}),
       db.from('property_manager_reviews').select('*,agents(name)').order('review_date',{ascending:false}),
       db.from('head_management_reviews').select('*,agents(name)').order('review_date',{ascending:false}),
-      db.from('head_management_payroll_rows').select('*,agents(name)').order('week_start',{ascending:false}),
       db.from('agent_bonus_reviews').select('*,agents(name)').order('review_date',{ascending:false}),
     ]);
 
