@@ -580,6 +580,29 @@ window.decidePromotion=async(assessmentId,agentId,approve)=>{
    await load();tab('performance');
  }catch(err){toast(err.message||'Could not save promotion decision.','error');}
 };
+window.payCombinedStaffPayroll=async(agentId,weekStart,weekEnd)=>{
+ const agentRow=payrollAgentRows.find(r=>r.agent_id===agentId&&r.week_start===weekStart&&r.week_end===weekEnd&&r.payment_status!=='paid');
+ const managerRow=managerPayrollRows.find(r=>r.agent_id===agentId&&r.week_start===weekStart&&r.week_end===weekEnd&&r.payment_status!=='paid');
+ if(!agentRow&&!managerRow)return toast('This staff member’s combined payroll is already paid.','info');
+ const total=(agentRow?Number(agentRow.commission_total||0)+Number(agentRow.bonus_amount||0)+Number(agentRow.head_management_bonus_amount||0):0)+(managerRow?Number(managerRow.total_amount||0):0);
+ if(!await askConfirm('Mark the FULL combined payroll of '+money(total)+' for '+weekStart+' – '+weekEnd+' as paid? All unpaid role payments for this staff member will be processed.'))return;
+ try{
+  if(agentRow){
+   const {data,error}=await db.rpc('admin_mark_agent_commission_paid',{p_payroll_row_id:agentRow.id});
+   if(error)throw error;
+   if(!data?.success)throw new Error(data?.message||'Agent commission payment could not be recorded.');
+  }
+  if(managerRow){
+   const {error}=await db.rpc('admin_mark_property_manager_paid',{p_payroll_row_id:managerRow.id});
+   if(error)throw error;
+  }
+  toast('Combined staff payroll marked as paid.');
+  await load();tab('payroll');
+ }catch(err){
+  toast('Payment may be partially processed. Refreshing the payroll records: '+(err.message||'Unknown error.'),'error');
+  await load();tab('payroll');
+ }
+};
 function render(){const w=weekBounds(),week=sales.filter(s=>s.status==='sold'&&inWeek(s.sold_at)),value=week.reduce((n,s)=>n+Number(s.amount),0);$('weekLabel').textContent=`${w.start} to ${w.end} · Africa/Lagos`; $('kpiCount').textContent=week.length;$('kpiValue').textContent=money(value);$('kpiCommission').textContent=money(value*RATE);$('kpiAgents').textContent=agents.filter(a=>a.active&&a.rank!=='Property Manager').length;
 $('saleAgent').innerHTML='<option value="">Select agent</option>'+agents.filter(a=>a.active&&!a.deleted_at&&a.rank!=='Property Manager').map(a=>`<option value="${esc(a.id)}">${esc(a.name)} · ${esc(a.rank||'Agent')}</option>`).join('');
 const totals=agents.filter(a=>a.rank!=='Property Manager').map(a=>{const rows=week.filter(s=>s.agent_id===a.id),v=rows.reduce((n,s)=>n+Number(s.amount),0);return {name:a.name,count:rows.length,value:v,pay:v*RATE}}).filter(x=>x.count||x.value);
@@ -613,10 +636,11 @@ $('payrollAgentPayments').innerHTML=combinedRows.length?table(['Staff member','R
  const status=!statuses.length?'—':paidCount===statuses.length?'PAID':paidCount?'PARTIALLY PAID':'UNPAID';
  const paidDates=[a?.paid_at,m?.paid_at].filter(Boolean).map(x=>new Date(x).toLocaleString());
  const actions=[];
- if(a)actions.push(a.payment_status==='paid'?'<button class="soft" onclick="markCommissionUnpaid(\''+a.id+'\')">Undo agent payment</button>':'<button class="primary" onclick="markCommissionPaid(\''+a.id+'\')">Pay agent amount</button>');
- if(m)actions.push(m.payment_status==='paid'?'<span class="sub">Manager salary paid</span>':'<button class="primary" onclick="markManagerPaid(\''+m.id+'\')">Pay manager salary</button>');
- if(a)actions.push('<button class="danger" onclick="deleteCommissionRow(\''+a.id+'\')">Delete agent row</button>');
- if(m)actions.push('<button class="danger" onclick="deleteManagerPayroll(\''+m.id+'\')">Delete manager row</button>');
+ const needsPayment=(a&&a.payment_status!=='paid')||(m&&m.payment_status!=='paid');
+ if(needsPayment)actions.push('<button class="primary" onclick="payCombinedStaffPayroll(\\''+item.agentId+'\\',\\''+item.weekStart+'\\',\\''+item.weekEnd+'\\')">Pay total</button>');
+ else actions.push('<span class="pill paid">Fully paid</span>');
+ if(a)actions.push('<button class="danger" onclick="deleteCommissionRow(\\''+a.id+'\\')">Delete agent row</button>');
+ if(m)actions.push('<button class="danger" onclick="deleteManagerPayroll(\\''+m.id+'\\')">Delete manager row</button>');
  return [esc(item.name),esc(item.rank)+(m?' · Property Management':''),item.weekStart+' – '+item.weekEnd,a?money(commission):'—',a?money(agentBonus+headBonus):'—',m?money(base):'—',m?money(managerBonus):'—','<strong>'+money(total)+'</strong>','<span class="pill '+(status==='PAID'?'paid':status==='PARTIALLY PAID'?'pending':'unpaid')+'">'+status+'</span>',paidDates.join('<br>')||'—','<div class="actions">'+actions.join(' ')+'</div>'];
 })):'<div class="empty">No individual staff payroll rows have been generated yet.</div>';
 
