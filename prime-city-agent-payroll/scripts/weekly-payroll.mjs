@@ -52,13 +52,13 @@ const rows=result.breakdown||[];
 const fmtMoney=n=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Number(n||0));
 const managerRows=await request(`property_manager_payroll_rows?week_start=eq.${weekStart}&select=base_salary,bonus_amount,total_amount,payment_status,agents(name)`);
 const managerTotal=managerRows.reduce((sum,row)=>sum+Number(row.total_amount||0),0);
-const headRows=await request(`head_management_payroll_rows?week_start=eq.${weekStart}&select=performance_score,bonus_amount,payment_status,agents(name)`);
-const headManagementTotal=headRows.reduce((sum,row)=>sum+Number(row.bonus_amount||0),0);
-const agentPayrollRows=await request(`payroll_agent_rows?week_start=eq.${weekStart}&select=properties_sold,sales_total,commission_total,bonus_amount,performance_score,payment_status,agents(name)`);
+const agentPayrollRows=await request(`payroll_agent_rows?week_start=eq.${weekStart}&select=properties_sold,sales_total,commission_total,bonus_amount,performance_score,head_management_score,head_management_bonus_amount,payment_status,agents(name)`);
+const headRows=agentPayrollRows.filter(row=>row.head_management_score!==null||Number(row.head_management_bonus_amount||0)>0);
+const headManagementTotal=headRows.reduce((sum,row)=>sum+Number(row.head_management_bonus_amount||0),0);
 const agentBonusTotal=agentPayrollRows.reduce((sum,row)=>sum+Number(row.bonus_amount||0),0);
-const agentPayrollTotal=agentPayrollRows.reduce((sum,row)=>sum+Number(row.commission_total||0)+Number(row.bonus_amount||0),0);
+const agentPayrollTotal=agentPayrollRows.reduce((sum,row)=>sum+Number(row.commission_total||0)+Number(row.bonus_amount||0)+Number(row.head_management_bonus_amount||0),0);
 const agentPayrollLines=agentPayrollRows.length
-  ? agentPayrollRows.map(row=>`**${row.agents?.name||'Estate Agent'}** — ${row.properties_sold} sold · Commission ${fmtMoney(row.commission_total)} · Bonus ${fmtMoney(row.bonus_amount)} · **Total ${fmtMoney(Number(row.commission_total||0)+Number(row.bonus_amount||0))}** · ${String(row.payment_status).toUpperCase()}`).join('\n')
+  ? agentPayrollRows.map(row=>`**${row.agents?.name||'Estate Agent'}** — ${row.properties_sold} sold · Commission ${fmtMoney(row.commission_total)} · Bonus ${fmtMoney(row.bonus_amount)} · Head bonus ${fmtMoney(row.head_management_bonus_amount)} · **Total ${fmtMoney(Number(row.commission_total||0)+Number(row.bonus_amount||0)+Number(row.head_management_bonus_amount||0))}** · ${String(row.payment_status).toUpperCase()}`).join('\n')
   : 'No Estate Agent payroll statements configured this week.';
 const headLines=headRows.length
   ? headRows.map(row=>`**${row.agents?.name||'Head of Real Estate'}** — Score ${row.performance_score==null?'Awaiting review':Number(row.performance_score).toFixed(2)+'/5'} · Management bonus **${fmtMoney(row.bonus_amount)}** · ${String(row.payment_status).toUpperCase()}`).join('\\n')
