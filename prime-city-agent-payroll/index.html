@@ -637,10 +637,10 @@ $('payrollAgentPayments').innerHTML=combinedRows.length?table(['Staff member','R
  const paidDates=[a?.paid_at,m?.paid_at].filter(Boolean).map(x=>new Date(x).toLocaleString());
  const actions=[];
  const needsPayment=(a&&a.payment_status!=='paid')||(m&&m.payment_status!=='paid');
- if(needsPayment)actions.push('<button class="primary" onclick="payCombinedStaffPayroll(\\''+item.agentId+'\\',\\''+item.weekStart+'\\',\\''+item.weekEnd+'\\')">Pay total</button>');
+ if(needsPayment)actions.push('<button class="primary" onclick="payCombinedStaffPayroll(\''+item.agentId+'\',\''+item.weekStart+'\',\''+item.weekEnd+'\')">Pay total</button>');
  else actions.push('<span class="pill paid">Fully paid</span>');
- if(a)actions.push('<button class="danger" onclick="deleteCommissionRow(\\''+a.id+'\\')">Delete agent row</button>');
- if(m)actions.push('<button class="danger" onclick="deleteManagerPayroll(\\''+m.id+'\\')">Delete manager row</button>');
+ if(a)actions.push('<button class="danger" onclick="deleteCommissionRow(\''+a.id+'\')">Delete agent row</button>');
+ if(m)actions.push('<button class="danger" onclick="deleteManagerPayroll(\''+m.id+'\')">Delete manager row</button>');
  return [esc(item.name),esc(item.rank)+(m?' · Property Management':''),item.weekStart+' – '+item.weekEnd,a?money(commission):'—',a?money(agentBonus+headBonus):'—',m?money(base):'—',m?money(managerBonus):'—','<strong>'+money(total)+'</strong>','<span class="pill '+(status==='PAID'?'paid':status==='PARTIALLY PAID'?'pending':'unpaid')+'">'+status+'</span>',paidDates.join('<br>')||'—','<div class="actions">'+actions.join(' ')+'</div>'];
 })):'<div class="empty">No individual staff payroll rows have been generated yet.</div>';
 
