@@ -191,7 +191,7 @@ function table(head,rows){return rows.length?'<table><thead><tr>'+head.map(x=>'<
 function status(s){
  const key=String(s??'').toLowerCase();
  const tone=({
-  pending:'pending',pending_approval:'pending',payment_pending_approval:'pending',
+  pending:'pending',pending_approval:'pending',payment_pending_approval:'pending',urgent:'danger',high:'pending',normal:'info',low:'muted',
   due:'due',overdue:'overdue',paid:'success',approved:'success',active:'success',
   completed:'success',resolved:'success',signed:'success',waived:'waived',
   open:'info',under_review:'info',booked:'info',in_progress:'info',
