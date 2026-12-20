@@ -8,4 +8,6 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.admin-send-property-tax-notification]
-verify_jwt = true
+# The function validates the bearer token and admin role itself; disabling gateway JWT
+# verification allows browser CORS preflight requests to reach the function.
+verify_jwt = false
