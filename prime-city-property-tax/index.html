@@ -399,7 +399,8 @@ function obligationDisplayStatus(o){
  $('disputeObligation').innerHTML='<option value="">No specific tax period</option>'+obligations.filter(o=>o.status!=='paid'&&o.status!=='waived').map(o=>{const p=properties.find(x=>x.id===o.property_id);return '<option value="'+o.id+'">'+esc(p?.property_ref||'Property')+' · '+o.due_date+'</option>'}).join('');
  $('appointmentsTable').innerHTML=table(['Service','Customer','Property','Scheduled (WAT)','Assigned agent','Tickety ticket','Status','Update',...(isAdmin?['Action']:[])],appointments.map(a=>{const p=properties.find(x=>x.id===a.property_id),ag=staffAgents.find(x=>x.id===a.assigned_agent_id);const assignedName=ag?.name||appointmentAgentNames[a.id];const serviceNames={property_purchase:'Property purchase',property_viewing:'Property viewing',property_enquiry:'Property enquiry',interior_consultation:'Interior consultation',ownership_transfer:'Ownership transfer',property_tax:'Property tax',homeowner_support:'Homeowner support',general_consultation:'General consultation'};const opts=['requested','booked','confirmed','completed','cancelled','missed'].map(x=>'<option value="'+x+'" '+(String(a.status||'').toLowerCase()===x?'selected':'')+'>'+x.toUpperCase()+'</option>').join('');return [esc(serviceNames[a.service_type]||'General consultation'),esc(a.owner_name),esc(p?.property_ref||'—'),formatWAT(a.scheduled_at),esc(assignedName||(a.claimed_by_discord_id?'Claimed — name unavailable':'Awaiting claim')),esc(a.discord_ticket_id||'—'),status(a.status),'<div class="actions"><select id="appt-status-'+a.id+'">'+opts+'</select><button class="soft" onclick="updateAppointmentStatus(\''+a.id+'\')">Save</button></div>',...(isAdmin?['<button class="danger" data-delete-appointment="'+esc(a.id)+'">Delete</button>']:[])]}));$('appointmentsTable').querySelectorAll('[data-delete-appointment]').forEach(b=>b.addEventListener('click',()=>window.deleteAppointment(b.dataset.deleteAppointment)));
  
-async function renderTaxNotifications(){
+let lastTaxNotificationHistorySignature='';
+async function renderTaxNotifications(historyOnly=false){
  const panel=$('taxNotificationsTab');if(!panel)return;
  const admin=profile?.role==='admin'&&propertyDashboardMode!=='agent';
  panel.classList.toggle('hidden',!admin);if(!admin)return;
@@ -428,6 +429,7 @@ async function renderTaxNotifications(){
   if(days===0)return '<span class="pill status-due">Due today</span>';
   return '<span class="pill status-overdue">Overdue by '+Math.abs(days)+' day'+(days===-1?'':'s')+'</span>';
  };
+ if(!historyOnly){
  const rows=obligations.filter(o=>!['paid','waived'].includes(o.status)&&paymentRemaining(o)>0&&properties.some(p=>p.id===o.property_id&&p.status==='active'));
  $('taxNotificationsTable').innerHTML=table(['Property / homeowner','Due date / timing','Outstanding','2-day notice','Due-today notice','Overdue notice'],rows.map(o=>{
   const p=properties.find(x=>x.id===o.property_id);
@@ -446,6 +448,10 @@ async function renderTaxNotifications(){
  $('paidConfirmationTable').innerHTML=table(['Property / homeowner','Payment date','Amount approved','Payment status','Action'],payments.filter(x=>x.status==='approved').map(x=>{const o=obligations.find(y=>y.id===x.obligation_id),p=properties.find(y=>y.id===o?.property_id);return [esc(p?.property_ref||'—')+'<small>'+esc(p?.owner_ic_name||'Homeowner')+'</small>',esc(formatWAT(x.received_at)),money(x.amount_received),'<span class="pill status-success">Approved</span>','<button type="button" class="tax-notice-button status-success" data-payment-confirm="'+esc(x.id)+'">Send Paid Confirmation</button>'];}));
  $('paidConfirmationTable').querySelectorAll('[data-payment-confirm]').forEach(b=>b.addEventListener('click',()=>window.sendPaymentConfirmation(b.dataset.paymentConfirm,b)));
  
+ }
+ const historySignature=JSON.stringify(notices.map(n=>[n.id,n.status,n.attempts,n.last_error,n.sent_at,n.created_at]));
+ if(historySignature===lastTaxNotificationHistorySignature)return;
+ lastTaxNotificationHistorySignature=historySignature;
  $('taxNotificationHistory').innerHTML=table(['Property','Recipient','Discord ID','Message','Status','Attempts','Last update','Delivery details'],notices.map(n=>{
   const p=properties.find(x=>x.id===n.property_id);
   const kind=noticeKind(n);
@@ -459,7 +465,7 @@ async function renderTaxNotifications(){
 if(!window.pcTaxNotificationRefreshTimer){
  window.pcTaxNotificationRefreshTimer=setInterval(()=>{
   const tab=document.getElementById('tab-taxnotifications');
-  if(tab&&!tab.classList.contains('hidden')&&profile?.role==='admin'&&propertyDashboardMode!=='agent')renderTaxNotifications();
+  if(tab&&!tab.classList.contains('hidden')&&profile?.role==='admin'&&propertyDashboardMode!=='agent')renderTaxNotifications(true);
  },5000);
 }
 window.sendTaxNotice=async function(obligationId,kind,button){
