@@ -369,8 +369,7 @@ function render(){
 $('propertiesTable').querySelectorAll('[data-save-agent]').forEach(button=>button.addEventListener('click',()=>window.assignPropertyAgent(button.dataset.saveAgent)));
 $('propertiesTable').querySelectorAll('[data-delete-property]').forEach(button=>button.addEventListener('click',()=>window.deleteProperty(button.dataset.deleteProperty,button.dataset.propertyRef)));
  $('interiorHistoryTable').innerHTML=table(['Property','Owner IC number','Previous interior','New interior','Reason','Changed by','Date (WAT)'],interiorChanges.map(x=>[esc(properties.find(p=>p.id===x.property_id)?.property_ref||'—'),esc(x.owner_ic_number),esc(x.previous_interior_type),esc(x.new_interior_type),esc(x.reason),esc(staffProfiles.find(s=>s.user_id===x.changed_by)?.login_email||x.changed_by),formatWAT(x.changed_at)]));
-const watToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- function obligationDisplayStatus(o){
+function obligationDisplayStatus(o){
   const stored=String(o.status||'').toLowerCase();
   if(['paid','waived','pending_approval','payment_pending_approval'].includes(stored))return stored;
   if(paymentRemaining(o)<=0)return 'paid';
