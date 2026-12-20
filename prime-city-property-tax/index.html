@@ -399,8 +399,8 @@ async function renderTaxNotifications(){
  panel.classList.toggle('hidden',!admin);if(!admin)return;
 
  const {data:history,error}=await db.from('property_discord_notifications')
-  .select('id,recipient_discord_id,recipient_type,property_id,obligation_id,message_content,status,attempts,last_error,sent_at,created_at')
-  .eq('recipient_type','owner').order('created_at',{ascending:false}).limit(500);
+  .select('id,event_key,recipient_discord_id,recipient_type,property_id,obligation_id,payment_id,message_content,status,attempts,last_error,sent_at,created_at')
+  .order('created_at',{ascending:false}).limit(500);
 
  if(error){
   $('taxNotificationsTable').innerHTML='<div class="empty error">Could not load notification statuses: '+esc(error.message)+'</div>';
@@ -440,12 +440,21 @@ async function renderTaxNotifications(){
  $('paidConfirmationTable').innerHTML=table(['Property / homeowner','Payment date','Amount approved','Payment status','Action'],payments.filter(x=>x.status==='approved').map(x=>{const o=obligations.find(y=>y.id===x.obligation_id),p=properties.find(y=>y.id===o?.property_id);return [esc(p?.property_ref||'—')+'<small>'+esc(p?.owner_ic_name||'Homeowner')+'</small>',esc(formatWAT(x.received_at)),money(x.amount_received),'<span class="pill status-success">Approved</span>','<button type="button" class="tax-notice-button status-success" data-payment-confirm="'+esc(x.id)+'">Send Paid Confirmation</button>'];}));
  $('paidConfirmationTable').querySelectorAll('[data-payment-confirm]').forEach(b=>b.addEventListener('click',()=>window.sendPaymentConfirmation(b.dataset.paymentConfirm,b)));
  
- $('taxNotificationHistory').innerHTML=table(['Property','Homeowner Discord ID','Notice','Status','Attempts','Last update','Delivery details'],notices.map(n=>{
+ $('taxNotificationHistory').innerHTML=table(['Property','Recipient','Discord ID','Message','Status','Attempts','Last update','Delivery details'],notices.map(n=>{
   const p=properties.find(x=>x.id===n.property_id);
-  const label=noticeKind(n)==='overdue'?'Overdue':noticeKind(n)==='due_today'?'Due today':noticeKind(n)==='two_day'?'2-day reminder':n.message_content.includes('PAYMENT CONFIRMED')?'Payment confirmation':'Tax notice';
-  const state=n.status==='sent'?'<span class="pill status-success">Sent · Discord accepted</span>':n.status==='failed'?'<span class="pill status-danger">Failed</span>':'<span class="pill status-pending">Pending</span>';
-  return [esc(p?.property_ref||'—'),esc(n.recipient_discord_id),label,state,String(n.attempts||0),esc(formatWAT(n.sent_at||n.created_at)),n.status==='failed'?esc(n.last_error||'Delivery failed'):(n.sent_at?'Discord accepted the message':'Awaiting dispatch')];
+  const kind=noticeKind(n);
+  const recipient=({owner:'Homeowner',agent:'Assigned agent',staff:'Staff',management:'Management'})[n.recipient_type]||n.recipient_type||'Recipient';
+  const label=kind==='overdue'?'Overdue tax reminder':kind==='due_today'?'Tax due today':kind==='two_day'?'2-day tax reminder':n.message_content.includes('PAYMENT CONFIRMED')||n.event_key?.includes('payment_approved')||n.event_key?.includes('payment_confirmation')?'Paid payment confirmation':n.event_key?.startsWith('appointment_')?'Appointment notification':n.event_key?.startsWith('manual_tax:')?'Manual tax reminder':'Discord notification';
+  const state=n.status==='sent'?'<span class="pill status-success">Sent · Discord accepted</span>':n.status==='failed'?'<span class="pill status-danger">Failed</span>':n.status==='processing'?'<span class="pill status-info">Sending…</span>':'<span class="pill status-pending">Pending</span>';
+  const details=n.status==='failed'?esc(n.last_error||'Delivery failed'):n.status==='sent'?'Discord accepted the message':n.status==='processing'?'The bot is currently attempting delivery':'Waiting for the bot to send';
+  return [esc(p?.property_ref||'—'),recipient,esc(n.recipient_discord_id),label,state,String(n.attempts||0),esc(formatWAT(n.sent_at||n.created_at)),details];
  }));
+}
+if(!window.pcTaxNotificationRefreshTimer){
+ window.pcTaxNotificationRefreshTimer=setInterval(()=>{
+  const tab=document.getElementById('tab-taxnotifications');
+  if(tab&&!tab.classList.contains('hidden')&&profile?.role==='admin'&&propertyDashboardMode!=='agent')renderTaxNotifications();
+ },5000);
 }
 window.sendTaxNotice=async function(obligationId,kind,button){
  if(profile?.role!=='admin'||propertyDashboardMode==='agent'){pcAlert('Administrator access is required.');return;}
