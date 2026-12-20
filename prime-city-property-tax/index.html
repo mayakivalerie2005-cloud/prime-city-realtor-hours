@@ -106,6 +106,13 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important;box-shad
 @media(max-width:760px){.tablewrap{margin-top:10px;border-radius:12px!important}.tablewrap table{min-width:760px}.tablewrap th{padding:10px!important}.tablewrap td{padding:10px!important;font-size:11px!important}.tablewrap td .actions{min-width:135px}.tablewrap td select{min-width:125px}.table-tools{margin-top:12px}}
 @media(max-width:480px){.tablewrap table{min-width:700px}.tablewrap th{font-size:9px!important}.tablewrap td{font-size:11px!important}}
 
+
+/* Tax notification buttons reflect actual delivery state. */
+.tax-notice-button{display:inline-flex;align-items:center;justify-content:center;min-width:115px;margin:2px;padding:8px 10px;border:1px solid transparent;border-radius:10px;font-size:11px;font-weight:850;white-space:nowrap}
+.tax-notice-button.status-success{background:#e5f2e9;color:#286644;border-color:#c8e4d1}
+.tax-notice-button.status-danger{background:#fbe5e6;color:#a43d4b;border-color:#f0c7cb}
+.tax-notice-button.status-pending{background:#fff1d9;color:#8a5b13;border-color:#f1d9a9}
+.tax-notice-button:disabled{opacity:.65;cursor:not-allowed}
 </style></head><body>
 <header class="top"><div class="topin"><div class="brand">👑 PRIME CITY REAL ESTATE<small>PROPERTY & TAX MANAGEMENT</small></div><button id="logout" class="soft hidden">Sign out</button></div></header>
 <main id="loginView" class="wrap login"><section class="panel"><h2>Staff sign in</h2><p class="sub">Use your existing PRIME CITY payroll login. No separate account is needed.</p><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field" style="margin-top:10px"><label for="password">Password</label><div class="password-wrap"><input id="password" type="password" required autocomplete="current-password"><button class="password-toggle" type="button" data-password-toggle="password" aria-label="Show password" aria-pressed="false">👁</button></div></div><button id="login" type="button" class="primary" style="width:100%;margin-top:14px">Sign in</button><p id="loginMsg" class="msg"></p></section></main>
@@ -390,18 +397,49 @@ async function renderTaxNotifications(){
  const panel=$('taxNotificationsTab');if(!panel)return;
  const admin=profile?.role==='admin'&&propertyDashboardMode!=='agent';
  panel.classList.toggle('hidden',!admin);if(!admin)return;
+
+ const {data:history,error}=await db.from('property_discord_notifications')
+  .select('id,recipient_discord_id,recipient_type,property_id,obligation_id,message_content,status,attempts,last_error,sent_at,created_at')
+  .eq('recipient_type','owner').order('created_at',{ascending:false}).limit(500);
+
+ if(error){
+  $('taxNotificationsTable').innerHTML='<div class="empty error">Could not load notification statuses: '+esc(error.message)+'</div>';
+  $('taxNotificationHistory').innerHTML='<div class="empty error">Could not load notification history: '+esc(error.message)+'</div>';
+  return;
+ }
+
+ const notices=history||[];
+ const noticeKind=n=>n.message_content.includes('DUE IN 2 DAYS')?'two_day':n.message_content.includes('DUE TODAY')?'due_today':n.message_content.includes('FINAL OVERDUE')?'overdue':null;
+ const latestNotice=(obligationId,kind)=>notices.find(n=>n.obligation_id===obligationId&&noticeKind(n)===kind);
+ const dayDifference=dueDate=>{
+  const due=Date.parse(String(dueDate).slice(0,10)+'T00:00:00Z');
+  const today=Date.parse(watToday()+'T00:00:00Z');
+  return Math.round((due-today)/86400000);
+ };
+ const dueLabel=dueDate=>{
+  const days=dayDifference(dueDate);
+  if(days>0)return '<span class="pill status-info">Due in '+days+' day'+(days===1?'':'s')+'</span>';
+  if(days===0)return '<span class="pill status-due">Due today</span>';
+  return '<span class="pill status-overdue">Overdue by '+Math.abs(days)+' day'+(days===-1?'':'s')+'</span>';
+ };
  const rows=obligations.filter(o=>!['paid','waived'].includes(o.status)&&paymentRemaining(o)>0&&properties.some(p=>p.id===o.property_id&&p.status==='active'));
- $('taxNotificationsTable').innerHTML=table(['Property / homeowner','Due date','Outstanding','Manual reminders'],rows.map(o=>{
+ $('taxNotificationsTable').innerHTML=table(['Property / homeowner','Due date / timing','Outstanding','2-day notice','Due-today notice','Overdue notice'],rows.map(o=>{
   const p=properties.find(x=>x.id===o.property_id);
   const linked=!!String(p?.owner_discord_id||'').trim();
-  const btn=(kind,label)=>'<button class="soft" '+(!linked?'disabled':'')+' data-tax-notice="'+kind+'" data-obligation="'+o.id+'">'+label+'</button>';
-  return [esc(p?.property_ref||'—')+'<small>'+esc(p?.owner_ic_name||'Homeowner')+' · '+(linked?'Discord linked':'No Discord ID linked')+'</small>',esc(o.due_date),money(paymentRemaining(o)),'<div class="actions">'+btn('two_day','2-day reminder')+btn('due_today','Due today')+btn('overdue','Overdue notice')+'</div>'];
+  const btn=(kind,label)=>{
+   const sent=latestNotice(o.id,kind);
+   const isSent=sent?.status==='sent';
+   const isPending=sent?.status==='pending'||sent?.status==='processing';
+   const cls=isSent?'status-success':isPending?'status-pending':'status-danger';
+   const state=isSent?'Sent':isPending?'Pending':'Not sent';
+   return '<button type="button" class="tax-notice-button '+cls+'" '+(!linked?'disabled':'')+' data-tax-notice="'+kind+'" data-obligation="'+o.id+'" title="'+(isSent?'Discord accepted this notice':isPending?'Notice is awaiting delivery':sent?.status==='failed'?'Previous attempt failed':'No successful notice recorded')+'">'+state+' · '+label+'</button>';
+  };
+  return [esc(p?.property_ref||'—')+'<small>'+esc(p?.owner_ic_name||'Homeowner')+' · '+(linked?'Discord linked':'No Discord ID linked')+'</small>',esc(o.due_date)+'<br>'+dueLabel(o.due_date),money(paymentRemaining(o)),btn('two_day','2-day'),btn('due_today','Due today'),btn('overdue','Overdue')];
  }));
- const {data:history,error}=await db.from('property_discord_notifications').select('id,recipient_discord_id,recipient_type,property_id,obligation_id,message_content,status,attempts,last_error,sent_at,created_at').eq('recipient_type','owner').order('created_at',{ascending:false}).limit(250);
- if(error){$('taxNotificationHistory').innerHTML='<div class="empty error">Could not load notification history: '+esc(error.message)+'</div>';return;}
- $('taxNotificationHistory').innerHTML=table(['Property','Homeowner Discord ID','Notice','Status','Attempts','Last update','Delivery details'],(history||[]).map(n=>{
+
+ $('taxNotificationHistory').innerHTML=table(['Property','Homeowner Discord ID','Notice','Status','Attempts','Last update','Delivery details'],notices.map(n=>{
   const p=properties.find(x=>x.id===n.property_id);
-  const label=n.message_content.includes('FINAL OVERDUE')?'Overdue':n.message_content.includes('DUE TODAY')?'Due today':n.message_content.includes('DUE IN 2 DAYS')?'2-day reminder':n.message_content.includes('PAYMENT CONFIRMED')?'Payment confirmation':'Tax notice';
+  const label=noticeKind(n)==='overdue'?'Overdue':noticeKind(n)==='due_today'?'Due today':noticeKind(n)==='two_day'?'2-day reminder':n.message_content.includes('PAYMENT CONFIRMED')?'Payment confirmation':'Tax notice';
   const state=n.status==='sent'?'<span class="pill status-success">Sent · Discord accepted</span>':n.status==='failed'?'<span class="pill status-danger">Failed</span>':'<span class="pill status-pending">Pending</span>';
   return [esc(p?.property_ref||'—'),esc(n.recipient_discord_id),label,state,String(n.attempts||0),esc(formatWAT(n.sent_at||n.created_at)),n.status==='failed'?esc(n.last_error||'Delivery failed'):(n.sent_at?'Discord accepted the message':'Awaiting dispatch')];
  }));
