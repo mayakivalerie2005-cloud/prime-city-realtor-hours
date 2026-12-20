@@ -55,6 +55,15 @@ Deno.serve(async (req) => {
 
   for (const item of pending) {
     let failure = "";
+    const attemptNumber = item.attempts + 1;
+    const processingPatch = await fetch(`${base}/rest/v1/property_discord_notifications?id=eq.${item.id}`, {
+      method: "PATCH", headers: { ...headers, Prefer: "return=minimal" },
+      body: JSON.stringify({ status: "processing", attempts: attemptNumber, last_error: null }),
+    });
+    if (!processingPatch.ok) {
+      failed++;
+      continue;
+    }
     try {
       const dmRes = await fetch("https://discord.com/api/v10/users/@me/channels", {
         method: "POST",
@@ -73,7 +82,7 @@ Deno.serve(async (req) => {
 
       const patch = await fetch(`${base}/rest/v1/property_discord_notifications?id=eq.${item.id}`, {
         method: "PATCH", headers: { ...headers, Prefer: "return=minimal" },
-        body: JSON.stringify({ status: "sent", sent_at: new Date().toISOString(), attempts: item.attempts + 1, last_error: null }),
+        body: JSON.stringify({ status: "sent", sent_at: new Date().toISOString(), last_error: null }),
       });
       if (!patch.ok) throw new Error(`Could not mark notification sent: ${await patch.text()}`);
       sent++;
@@ -81,7 +90,7 @@ Deno.serve(async (req) => {
       failure = String(err instanceof Error ? err.message : err).slice(0, 1800);
       await fetch(`${base}/rest/v1/property_discord_notifications?id=eq.${item.id}`, {
         method: "PATCH", headers: { ...headers, Prefer: "return=minimal" },
-        body: JSON.stringify({ status: "failed", attempts: item.attempts + 1, last_error: failure }),
+        body: JSON.stringify({ status: "failed", last_error: failure }),
       });
       failed++;
     }
