@@ -56,22 +56,22 @@ begin
   if v_balance <= 0 then raise exception 'There is no outstanding tax balance to notify'; end if;
 
   if p_kind='two_day' then
-    v_message := 'PRIME CITY REAL ESTATE'||E'\\n\\n'||'TAX REMINDER — DUE IN 2 DAYS'||E'\\n'||
-      'Property: '||v_obligation.property_ref||E'\\n'||'Due date: '||v_obligation.due_date::text||E'\\n'||
+    v_message := 'PRIME CITY REAL ESTATE'||E'\\n\\n'||'TAX REMINDER — DUE IN 2 DAYS'||E'\n'||
+      'Property: '||v_obligation.property_ref||E'\n'||'Due date: '||v_obligation.due_date::text||E'\n'||
       'Outstanding amount: $'||to_char(v_balance,'FM999,999,999,990.00')||E'\\n\\n'||
       'Please contact PRIME CITY Real Estate through your property management ticket to arrange payment. Payments must follow the official process and are subject to management approval.';
   elsif p_kind='due_today' then
-    v_message := 'PRIME CITY REAL ESTATE'||E'\\n\\n'||'TAX PAYMENT DUE TODAY'||E'\\n'||
-      'Property: '||v_obligation.property_ref||E'\\n'||'Due date: '||v_obligation.due_date::text||E'\\n'||
+    v_message := 'PRIME CITY REAL ESTATE'||E'\\n\\n'||'TAX PAYMENT DUE TODAY'||E'\n'||
+      'Property: '||v_obligation.property_ref||E'\n'||'Due date: '||v_obligation.due_date::text||E'\n'||
       'Outstanding amount: $'||to_char(v_balance,'FM999,999,999,990.00')||E'\\n\\n'||
       'Please contact PRIME CITY Real Estate through your property management ticket to arrange payment. Payments must follow the official process and are subject to management approval.';
   else
-    v_message := 'PRIME CITY REAL ESTATE'||E'\\n\\n'||'🚨 FINAL OVERDUE PROPERTY TAX NOTICE'||E'\\n'||
-      'Property: '||v_obligation.property_ref||E'\\n'||'Original due date: '||v_obligation.due_date::text||E'\\n'||
-      'Outstanding amount: $'||to_char(v_balance,'FM999,999,999,990.00')||E'\\n'||
+    v_message := 'PRIME CITY REAL ESTATE'||E'\\n\\n'||'🚨 FINAL OVERDUE PROPERTY TAX NOTICE'||E'\n'||
+      'Property: '||v_obligation.property_ref||E'\n'||'Original due date: '||v_obligation.due_date::text||E'\n'||
+      'Outstanding amount: $'||to_char(v_balance,'FM999,999,999,990.00')||E'\n'||
       'Status: OVERDUE'||E'\\n\\n'||
       'Please contact PRIME CITY Real Estate through your property management ticket immediately to arrange payment. All payments are subject to management approval.'||E'\\n\\n'||
-      'IMPORTANT — PROPERTY SEIZURE WARNING'||E'\\n'||
+      'IMPORTANT — PROPERTY SEIZURE WARNING'||E'\n'||
       'Failure to settle outstanding property tax may result in the seizure and repossession of your property by PRIME CITY Real Estate in accordance with the property tax and ownership policies.';
   end if;
 
