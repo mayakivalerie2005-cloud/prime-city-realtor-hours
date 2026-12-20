@@ -214,7 +214,7 @@ function status(s){
  const key=String(s??'').toLowerCase();
  const tone=({
   pending:'pending',pending_approval:'pending',payment_pending_approval:'pending',urgent:'danger',high:'pending',normal:'info',low:'muted',
-  due:'due',overdue:'overdue',paid:'success',approved:'success',active:'success',
+  upcoming:'info',due:'due',overdue:'overdue',paid:'success',approved:'success',active:'success',
   completed:'success',resolved:'success',signed:'success',waived:'waived',
   open:'info',under_review:'info',booked:'info',in_progress:'info',
   rejected:'danger',declined:'danger',cancelled:'danger',missed:'danger',
@@ -300,7 +300,7 @@ function render(){
  $('welcomeRole').textContent=isAdminUser?'ADMINISTRATOR':(staffRole||currentAgent?.rank||'STAFF');
  $('welcomeRole').className='role-chip '+(isAdminUser?'admin':'staff');
  $('switchPropertyDashboard').classList.toggle('hidden',!(profile?.role==='admin'&&profile?.agent_id));
- $('countProperties').textContent=properties.length;$('countPending').textContent=properties.filter(x=>x.status==='pending').length;$('countDue').textContent=obligations.filter(x=>['due','overdue'].includes(x.status)).length;
+ $('countProperties').textContent=properties.length;$('countPending').textContent=properties.filter(x=>x.status==='pending').length;$('countDue').textContent=obligations.filter(x=>['due','overdue'].includes(obligationDisplayStatus(x))).length;
  const canApprove=isAdminUser||['Head of Real Estate','Senior Estate Agent'].includes(staffRole);
  const currentHasPropertyManager=currentAgent?.rank==='Property Manager'||(currentAgent?.additional_roles||[]).includes('Property Manager')||staffRole==='Property Manager';
  $('propertyManagerTab').classList.toggle('hidden',!(isAdminUser||currentHasPropertyManager||staffRole==='Head of Real Estate'));
@@ -369,7 +369,17 @@ function render(){
 $('propertiesTable').querySelectorAll('[data-save-agent]').forEach(button=>button.addEventListener('click',()=>window.assignPropertyAgent(button.dataset.saveAgent)));
 $('propertiesTable').querySelectorAll('[data-delete-property]').forEach(button=>button.addEventListener('click',()=>window.deleteProperty(button.dataset.deleteProperty,button.dataset.propertyRef)));
  $('interiorHistoryTable').innerHTML=table(['Property','Owner IC number','Previous interior','New interior','Reason','Changed by','Date (WAT)'],interiorChanges.map(x=>[esc(properties.find(p=>p.id===x.property_id)?.property_ref||'—'),esc(x.owner_ic_number),esc(x.previous_interior_type),esc(x.new_interior_type),esc(x.reason),esc(staffProfiles.find(s=>s.user_id===x.changed_by)?.login_email||x.changed_by),formatWAT(x.changed_at)]));
-$('obligationsTable').innerHTML=table(['Property ID','Period','Due date','Tax rate','Original tax due','Outstanding balance','Status'],obligations.map(o=>{const p=properties.find(x=>x.id===o.property_id);return [esc(p?.property_ref||o.property_id),o.period_start+' – '+o.period_end,o.due_date,(Number(o.tax_rate)*100).toFixed(2)+'%',money(o.amount_due),money(paymentRemaining(o)),status(o.status)]}));
+const watToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ function obligationDisplayStatus(o){
+  const stored=String(o.status||'').toLowerCase();
+  if(['paid','waived','pending_approval','payment_pending_approval'].includes(stored))return stored;
+  if(paymentRemaining(o)<=0)return 'paid';
+  const today=watToday();
+  if(o.due_date>today)return 'upcoming';
+  if(o.due_date<today)return 'overdue';
+  return 'due';
+ }
+ $('obligationsTable').innerHTML=table(['Property ID','Period','Due date','Tax rate','Original tax due','Outstanding balance','Status'],obligations.map(o=>{const p=properties.find(x=>x.id===o.property_id);return [esc(p?.property_ref||o.property_id),o.period_start+' – '+o.period_end,o.due_date,(Number(o.tax_rate)*100).toFixed(2)+'%',money(o.amount_due),money(paymentRemaining(o)),status(obligationDisplayStatus(o))]}));
  $('paymentProperty').innerHTML='<option value="">Select property</option>'+properties.filter(p=>p.status==='active'&&obligations.some(o=>o.property_id===p.id&&!['paid','waived'].includes(o.status))).map(p=>'<option value="'+p.id+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join('');updatePaymentPeriods();
  $('documentProperty').innerHTML='<option value="">Select property</option>'+properties.filter(p=>p.status==='active').map(p=>'<option value="'+p.id+'">'+esc(p.property_ref)+' · '+esc(p.owner_ic_name)+'</option>').join('');
  $('disputeObligation').innerHTML='<option value="">No specific tax period</option>'+obligations.filter(o=>o.status!=='paid'&&o.status!=='waived').map(o=>{const p=properties.find(x=>x.id===o.property_id);return '<option value="'+o.id+'">'+esc(p?.property_ref||'Property')+' · '+o.due_date+'</option>'}).join('');
