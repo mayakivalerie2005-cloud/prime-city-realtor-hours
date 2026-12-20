@@ -293,6 +293,7 @@ window.reviewTransferRequest=async(id,approve)=>{const reason=approve?'':((await
 window.deleteProperty=async(id,ref)=>{if(!isAdminWorkspace){pcAlert('Administrator workspace required.');return;}const confirmation=await pcPrompt('PERMANENTLY DELETE '+ref+'? This also deletes its tax obligations, payment history, appointments, notifications and audit history. Type DELETE to confirm.');if(confirmation!=='DELETE')return;const {error}=await db.rpc('admin_delete_property',{p_property_id:id});if(error){pcAlert(error.message);return;}await load();pcAlert('Property and all linked records permanently deleted.');};
 window.assignPropertyAgent=async(propertyId)=>{if(!isAdminWorkspace){pcAlert('Administrator workspace required.');return;}const select=document.querySelector('[data-property-agent="'+CSS.escape(propertyId)+'"]');if(!select)return;const button=document.querySelector('[data-save-agent="'+CSS.escape(propertyId)+'"]');if(button)button.disabled=true;try{const {error}=await db.rpc('assign_property_agent',{p_property_id:propertyId,p_agent_id:select.value||null});if(error)throw error;await load();pcAlert('Property agent assignment updated.');}catch(error){pcAlert(error.message||'Could not update the assigned agent.');if(button)button.disabled=false;}};
 function render(){
+  const watToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const isAdminUser=profile?.role==='admin'&&propertyDashboardMode!=='agent';isAdminWorkspace=isAdminUser;
  const currentAgent=staffAgents.find(a=>a.id===profile?.agent_id);
  $('welcomeTitle').textContent=isAdminUser?'Welcome, Administrator':'Welcome, '+(currentAgent?.name||'Team member');
@@ -320,7 +321,7 @@ function render(){
  $('propertyManagerRequestsTable').innerHTML=pmRequestRows.length?table(['Property','Type','Subject','Priority','Status','Submitted','Update'],pmRequestRows):'<div class="empty">No homeowner support requests yet.</div>';
  $('propertyManagerRequestsTable').querySelectorAll('[data-pm-save]').forEach(button=>button.addEventListener('click',()=>window.updatePropertyManagerRequest(button.dataset.pmSave)));
  $('assignedAgent').innerHTML='<option value="">Unassigned</option>'+staffAgents.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+esc(a.rank||'Agent')+'</option>').join('');
- const watToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+
  const addDays=(date,days)=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)};
  const fallbackDue=p=>{const rows=obligations.filter(o=>o.property_id===p.id).sort((a,b)=>a.due_date.localeCompare(b.due_date));const paid=rows.filter(o=>o.status==='paid');if(paid.length)return addDays(paid[paid.length-1].due_date,7);if(!p.purchased_on)return null;const first=addDays(p.purchased_on,7),today=watToday();if(first>=today)return first;const gap=Math.floor((Date.parse(today+'T00:00:00Z')-Date.parse(first+'T00:00:00Z'))/86400000);return addDays(first,(Math.floor(gap/7)+1)*7)};
  // New management workspaces
