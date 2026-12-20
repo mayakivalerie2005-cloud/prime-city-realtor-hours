@@ -72,6 +72,12 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none!important;box-shad
 .table-tools input{width:100%;max-width:360px;min-width:0;padding:9px 12px;border:1px solid #ead5dd;border-radius:10px;background:#fff;color:#604b55;font:inherit;font-size:13px}
 .table-tools input:focus{outline:3px solid #e9b2c455;border-color:#c77f99}
 .table-tools-count{color:#947b86;font-size:11px;font-weight:700;white-space:nowrap}
+.table-pagination{display:flex;align-items:center;gap:7px;margin-left:auto}
+.table-pagination button{padding:7px 11px;background:#f8e8ee;color:#704b59;font-size:11px;min-width:72px}
+.table-pagination button:disabled{opacity:.4;cursor:not-allowed}
+.table-page-label{min-width:76px;text-align:center;color:#806f77;font-size:11px;font-weight:750;white-space:nowrap}
+@media(max-width:760px){.table-pagination{width:100%;justify-content:flex-end;margin-left:0}.table-tools{align-items:center}}
+
 .table-tools-clear{padding:7px 10px;background:#f8e8ee;color:#704b59;font-size:11px}
 .pc-back-top{position:fixed;right:22px;bottom:22px;z-index:90;width:46px;height:46px;border:1px solid #efd8e1;border-radius:50%;background:#fff;color:#87586a;box-shadow:0 8px 24px #563b4524;font-size:20px;display:grid;place-items:center;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s,transform .18s,visibility .18s}
 .pc-back-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
@@ -661,42 +667,55 @@ $('paymentForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySel
 $('logout').onclick=()=>db.auth.signOut();
 
 </script><script>
-/* PRIME CITY shared navigation helpers: searchable long tables and back-to-top. */
+/* PRIME CITY shared navigation helpers: searchable, paginated tables and back-to-top. */
 (function(){
  const root=document.getElementById('app')||document.getElementById('dashboardContent')||document.getElementById('propertyDashboardWorkspace');
  if(!root)return;
  let scanTimer=0;
+ const PAGE_SIZE=5;
+ function applyTableView(tools){
+  const wrap=tools.nextElementSibling;
+  if(!wrap||!wrap.classList.contains('tablewrap'))return;
+  const body=wrap.querySelector('table tbody');if(!body)return;
+  const input=tools.querySelector('.pc-table-search');
+  const query=(input?.value||'').trim().toLocaleLowerCase();
+  const rows=Array.from(body.rows);
+  const matched=rows.filter(row=>!query||row.textContent.toLocaleLowerCase().includes(query));
+  const pages=Math.max(1,Math.ceil(matched.length/PAGE_SIZE));
+  let page=Math.min(Math.max(1,Number(tools.dataset.page)||1),pages);
+  tools.dataset.page=String(page);
+  const first=(page-1)*PAGE_SIZE,last=first+PAGE_SIZE;
+  const visibleSet=new Set(matched.slice(first,last));
+  rows.forEach(row=>{row.hidden=!visibleSet.has(row);});
+  const count=tools.querySelector('.table-tools-count');
+  if(count)count.textContent=query?'Showing '+Math.min(first+1,matched.length)+'–'+Math.min(last,matched.length)+' of '+matched.length+' matches · '+rows.length+' total':'Showing '+Math.min(first+1,rows.length)+'–'+Math.min(last,rows.length)+' of '+rows.length+' records';
+  const pager=tools.querySelector('.table-pagination');
+  if(pager){
+   pager.hidden=matched.length<=PAGE_SIZE;
+   pager.querySelector('.table-page-label').textContent='Page '+page+' of '+pages;
+   pager.querySelector('[data-page-prev]').disabled=page<=1;
+   pager.querySelector('[data-page-next]').disabled=page>=pages;
+  }
+  tools.hidden=rows.length===0;
+ }
  function enhanceTables(){
   root.querySelectorAll('.tablewrap').forEach(function(wrap){
-   const table=wrap.querySelector('table');
-   const body=table&&table.tBodies&&table.tBodies[0];
+   const table=wrap.querySelector('table'),body=table&&table.tBodies&&table.tBodies[0];
    if(!body)return;
    let tools=wrap.previousElementSibling;
    if(!tools||!tools.classList.contains('table-tools')){
-    tools=document.createElement('div');
-    tools.className='table-tools';
-    tools.innerHTML='<label>⌕ <span class="table-tools-label">Find in this list</span><input class="pc-table-search" type="search" placeholder="Search names, references, statuses…" autocomplete="off"></label><span class="table-tools-count" aria-live="polite"></span><button class="table-tools-clear" type="button">Clear</button>';
+    tools=document.createElement('div');tools.className='table-tools';tools.dataset.page='1';
+    tools.innerHTML='<label>⌕ <span class="table-tools-label">Find in this list</span><input class="pc-table-search" type="search" placeholder="Search names, references, statuses…" autocomplete="off"></label><span class="table-tools-count" aria-live="polite"></span><button class="table-tools-clear" type="button">Clear</button><div class="table-pagination" hidden><button type="button" data-page-prev>Previous</button><span class="table-page-label">Page 1</span><button type="button" data-page-next>Next</button></div>';
     wrap.parentNode.insertBefore(tools,wrap);
-    tools.querySelector('.table-tools-clear').addEventListener('click',function(){const input=tools.querySelector('.pc-table-search');input.value='';filterTable(input);input.focus();});
+    tools.querySelector('.table-tools-clear').addEventListener('click',function(){const input=tools.querySelector('.pc-table-search');input.value='';tools.dataset.page='1';applyTableView(tools);input.focus();});
+    tools.querySelector('[data-page-prev]').addEventListener('click',function(){tools.dataset.page=String(Math.max(1,Number(tools.dataset.page||1)-1));applyTableView(tools);});
+    tools.querySelector('[data-page-next]').addEventListener('click',function(){tools.dataset.page=String(Number(tools.dataset.page||1)+1);applyTableView(tools);});
+    tools.querySelector('.pc-table-search').addEventListener('input',function(){tools.dataset.page='1';applyTableView(tools);});
    }
-   const input=tools.querySelector('.pc-table-search');
-   const rows=Array.from(body.rows);
-   const query=(input.value||'').trim().toLocaleLowerCase();
-   let visible=0;
-   rows.forEach(function(row){const show=!query||row.textContent.toLocaleLowerCase().includes(query);row.hidden=!show;if(show)visible++;});
-   tools.querySelector('.table-tools-count').textContent=query?'Showing '+visible+' of '+rows.length+' records':rows.length+' records';
-   tools.hidden=rows.length<5;
+   applyTableView(tools);
   });
  }
- function filterTable(input){
-  const wrap=input.closest('.table-tools')?.nextElementSibling;
-  if(!wrap||!wrap.classList.contains('tablewrap'))return;
-  const body=wrap.querySelector('tbody');if(!body)return;
-  const q=input.value.trim().toLocaleLowerCase();let visible=0;const rows=Array.from(body.rows);
-  rows.forEach(row=>{const show=!q||row.textContent.toLocaleLowerCase().includes(q);row.hidden=!show;if(show)visible++;});
-  const count=input.closest('.table-tools').querySelector('.table-tools-count');
-  if(count)count.textContent=q?'Showing '+visible+' of '+rows.length+' records':rows.length+' records';
- }
+ function filterTable(input){const tools=input.closest('.table-tools');if(!tools)return;tools.dataset.page='1';applyTableView(tools);}
  root.addEventListener('input',function(e){if(e.target.matches('.pc-table-search'))filterTable(e.target);});
  root.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
