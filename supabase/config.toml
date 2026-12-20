@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.prime-city-post-staff-embed]
 verify_jwt = true
+
+[functions.admin-send-property-tax-notification]
+verify_jwt = true
