@@ -32,13 +32,21 @@ Deno.serve(async (req) => {
 
   let body;
   try { body = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
-  if (!body?.obligation_id || !["two_day", "due_today", "overdue"].includes(body.kind)) {
+  const isPaymentConfirmation = body?.action === "payment_confirmation";
+  if (isPaymentConfirmation && !body?.payment_id) {
+    return json({ error: "An approved payment record is required." }, 400);
+  }
+  if (!isPaymentConfirmation && (!body?.obligation_id || !["two_day", "due_today", "overdue"].includes(body.kind))) {
     return json({ error: "A valid tax obligation and notification type are required." }, 400);
   }
-  const queued = await fetch(url + "/rest/v1/rpc/admin_queue_property_tax_notification", {
+  const rpcName = isPaymentConfirmation ? "admin_queue_payment_confirmation" : "admin_queue_property_tax_notification";
+  const rpcArgs = isPaymentConfirmation
+    ? { p_payment_id: body.payment_id }
+    : { p_obligation_id: body.obligation_id, p_kind: body.kind };
+  const queued = await fetch(url + "/rest/v1/rpc/" + rpcName, {
     method: "POST",
     headers: { apikey: anonKey, Authorization: auth, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_obligation_id: body.obligation_id, p_kind: body.kind }),
+    body: JSON.stringify(rpcArgs),
   });
   if (!queued.ok) return json({ error: "Could not queue the notification.", detail: await queued.text() }, 400);
   const notificationId = await queued.json();
