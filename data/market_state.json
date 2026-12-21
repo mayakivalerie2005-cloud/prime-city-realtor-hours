@@ -1,7 +1,7 @@
 {
     "message_id": "1574334664955400233",
     "last_update_hour": "2026-11-23-08",
-    "updated_at": 1797275093,
+    "updated_at": 1797870941,
     "prices": {
         "District 1": 2130000,
         "District 2": 3160000,
@@ -55,9 +55,9 @@
         "District 1": 10000000,
         "District 2": 12000000,
         "District 3": 15000000,
-        "District 4": 19000000,
+        "District 4": 22880000,
         "District 5": 24000000,
-        "District 6": 30000000
+        "District 6": 31000000
     },
-    "week_key": "2026-12-14"
+    "week_key": "2026-12-21"
 }
